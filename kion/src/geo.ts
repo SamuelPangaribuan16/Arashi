@@ -112,3 +112,43 @@ export function tempColor(t: number | null): string {
 	}
 	return last[1];
 }
+
+/** Where a region's name goes: center of its biggest part. */
+export interface Label {
+	code: string;
+	name: string;
+	lng: number;
+	lat: number;
+	size: number;
+}
+
+function outers(g: Feature['geometry']): number[][][] {
+	if (g.type === 'Polygon') {
+		return [(g.coordinates as number[][][])[0]];
+	}
+	return (g.coordinates as number[][][][]).map((p) => p[0]);
+}
+
+/** Label spot of a region: middle of its largest outer ring. */
+export function labelOf(f: Feature): Label | null {
+	let best: Label | null = null;
+	for (const ring of outers(f.geometry)) {
+		if (ring.length === 0) {
+			continue;
+		}
+		const xs = ring.map((p) => p[0]);
+		const ys = ring.map((p) => p[1]);
+		const size = (Math.max(...xs) - Math.min(...xs))
+			* (Math.max(...ys) - Math.min(...ys));
+		if (best === null || size > best.size) {
+			best = {
+				code: String(f.properties.code),
+				name: String(f.properties.name),
+				lng: (Math.max(...xs) + Math.min(...xs)) / 2,
+				lat: (Math.max(...ys) + Math.min(...ys)) / 2,
+				size,
+			};
+		}
+	}
+	return best;
+}

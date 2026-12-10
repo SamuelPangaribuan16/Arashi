@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOf, mergeWeather, NO_DATA, tempColor } from '../src/geo';
-import type { FeatureCollection } from '../src/geo';
+import {
+	boundsOf, labelOf, mergeWeather, NO_DATA, tempColor,
+} from '../src/geo';
+import type { Feature, FeatureCollection } from '../src/geo';
 
 const fc: FeatureCollection = {
 	type: 'FeatureCollection',
@@ -66,5 +68,34 @@ describe('tempColor', () => {
 		expect(tempColor(27)).toBe('#facc15');
 		expect(tempColor(25.5)).toMatch(/^#[0-9a-f]{6}$/);
 		expect(tempColor(25.5)).not.toBe(tempColor(24));
+	});
+});
+
+describe('labelOf', () => {
+	it('centers on the biggest part of a multi-part region', () => {
+		const f: Feature = {
+			type: 'Feature',
+			properties: { code: '51', name: 'Bali' },
+			geometry: {
+				type: 'MultiPolygon',
+				coordinates: [
+					[[[0, 0], [1, 0], [1, 1], [0, 0]]],
+					[[[10, 10], [14, 10], [14, 16], [10, 10]]],
+				],
+			},
+		};
+		const l = labelOf(f);
+		expect(l?.name).toBe('Bali');
+		expect(l?.lng).toBe(12);
+		expect(l?.lat).toBe(13);
+	});
+
+	it('is null when there is nothing to draw', () => {
+		const f: Feature = {
+			type: 'Feature',
+			properties: { code: 'x', name: 'x' },
+			geometry: { type: 'Polygon', coordinates: [[]] },
+		};
+		expect(labelOf(f)).toBeNull();
 	});
 });

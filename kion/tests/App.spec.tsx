@@ -1,7 +1,7 @@
 import {
 	afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -11,28 +11,35 @@ import {
 
 import App from './../src/App';
 
-// jsdom has no WebGL, so the map is replaced by an inert fake.
-vi.mock('maplibre-gl', () => {
-	class FakeMap {
-		on(type: string, a: unknown, b?: unknown) {
-			const cb = (typeof a === 'function' ? a : b) as () => void;
-			if (type === 'load') {
-				cb();
-			}
-		}
-		addSource() {}
-		addLayer() {}
-		getSource() {
-			return { setData() {} };
-		}
-		fitBounds() {}
-		setFilter() {}
-		getCanvas() {
-			return { style: {} };
-		}
-		remove() {}
-	}
-	return { Map: FakeMap, setWorkerUrl() {} };
+// jsdom cannot lay out a map, so leaflet is replaced by an inert fake.
+vi.mock('leaflet', () => {
+	const layer = (): Record<string, unknown> => {
+		const o: Record<string, unknown> = {
+			addTo: () => o,
+			remove() {},
+			addLayer() {},
+			eachLayer() {},
+			on: () => o,
+			getElement: () => undefined,
+		};
+		return o;
+	};
+	const m: Record<string, unknown> = {
+		setView: () => m,
+		fitBounds() {},
+		on: () => m,
+		remove() {},
+		getSize: () => ({ x: 100, y: 100 }),
+		latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+		attributionControl: { addAttribution() {} },
+	};
+	return {
+		map: () => m,
+		geoJSON: layer,
+		layerGroup: layer,
+		marker: layer,
+		divIcon: () => ({}),
+	};
 });
 
 const ATTR =
@@ -120,6 +127,26 @@ describe('App', () => {
 		await userEvent.click(await screen.findByText('Jakarta Pusat'));
 		expect(screen.getByText('Hujan Ringan')).toBeInTheDocument();
 		expect(screen.getByText(/Kelembapan 72.7 %/))
+			.toBeInTheDocument();
+	});
+
+	it('finds a province by name and opens it', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi'), 'jakar');
+		const list = screen.getByRole('listbox');
+		await userEvent.click(within(list).getByText('DKI Jakarta'));
+		expect(await screen.findByText('Jakarta Pusat'))
+			.toBeInTheDocument();
+	});
+
+	it('says so when nothing matches the search', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi'), 'zzz');
+		expect(screen.getByText('Tidak ditemukan'))
 			.toBeInTheDocument();
 	});
 

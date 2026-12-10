@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
 	ATTRIBUTION,
@@ -9,18 +9,13 @@ import {
 } from './api';
 import type { CityItem, ProvinceItem } from './api';
 import { EMPTY, mergeWeather } from './geo';
-import { fmt, wib } from './format';
+import { wib } from './format';
 import Legend from './Legend';
-import { CityList, ProvinceList } from './Sidebar';
+import SearchBox from './SearchBox';
+import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
 import WeatherMap from './WeatherMap';
-import type { HoverInfo } from './WeatherMap';
 
 const REFRESH = 10 * 60 * 1000;
-const LABEL =
-	'absolute left-3 top-3 rounded bg-white/90 px-2 py-1 '
-	+ 'text-sm shadow';
-const FOOTER =
-	'border-t border-slate-200 px-4 py-1 text-xs text-slate-500';
 
 /** Server data for the national map, or for one province. */
 function useMapData(code?: string) {
@@ -55,13 +50,40 @@ function useMapData(code?: string) {
 	};
 }
 
-function Header({ updated }: { updated?: string }) {
+function Logo() {
 	return (
-		<header className="border-b border-slate-200 px-4 py-2">
-			<h1 className="text-lg font-semibold">
-				Arashi · Cuaca Indonesia
+		<svg viewBox="0 0 32 32" fill="none" className="h-6 w-6">
+			<circle cx="16" cy="16" r="15" fill="#22d3ee" />
+			<path
+				d="M7 19c2-5 6-8 11-8 3 0 5 1 7 3"
+				stroke="#0f172a" strokeWidth="2.2"
+				strokeLinecap="round"
+			/>
+			<path
+				d="M9 24c3-3 6-4 10-4 2 0 4 .6 5 1.4"
+				stroke="#0f172a" strokeWidth="2.2"
+				strokeLinecap="round" opacity=".6"
+			/>
+		</svg>
+	);
+}
+
+interface HeaderProps {
+	provinces?: ProvinceItem[];
+	updated?: string;
+	onPick: (_code: string) => void;
+}
+
+function Header({ provinces, updated, onPick }: HeaderProps) {
+	return (
+		<header className="flex items-center gap-4 bg-slate-900 px-4
+			py-2 text-white">
+			<h1 className="flex items-center gap-2 text-lg font-bold">
+				<Logo />
+				Arashi
 			</h1>
-			<p className="text-xs text-slate-500">
+			<SearchBox items={provinces ?? []} onPick={onPick} />
+			<p className="ml-auto text-xs text-slate-300">
 				Prakiraan cuaca BMKG
 				{updated && ` · diperbarui ${wib(updated)}`}
 			</p>
@@ -69,40 +91,16 @@ function Header({ updated }: { updated?: string }) {
 	);
 }
 
-interface HeadProps {
-	code: string;
-	province?: ProvinceItem;
-}
-
-function ProvinceHead({ code, province }: HeadProps) {
-	return (
-		<div className="border-b px-3 py-2">
-			<Link to="/" className="text-sm text-blue-600">
-				← Seluruh Indonesia
-			</Link>
-			<h2 className="text-lg font-semibold">
-				{province?.name ?? code}
-			</h2>
-			{province && (
-				<p className="text-xs text-slate-500">
-					rata-rata {fmt(province.temp_c, '°C')}
-					{' '}dari {province.cities} kota/kabupaten
-				</p>
-			)}
-		</div>
-	);
-}
-
 function Status({ failed, loading }: Record<string, boolean>) {
 	if (failed) {
 		return (
-			<p className="p-3 text-sm text-red-600">
+			<p className="p-4 text-sm text-red-600">
 				Gagal memuat data. Pastikan API hare berjalan.
 			</p>
 		);
 	}
 	if (loading) {
-		return <p className="p-3 text-sm text-slate-500">Memuat…</p>;
+		return <p className="p-4 text-sm text-slate-500">Memuat…</p>;
 	}
 	return null;
 }
@@ -120,7 +118,8 @@ interface AsideProps {
 
 function Aside(p: AsideProps) {
 	return (
-		<aside className="w-80 overflow-y-auto border-r">
+		<aside className="w-[380px] overflow-y-auto border-l
+			border-slate-200 bg-white">
 			{p.code && (
 				<ProvinceHead code={p.code} province={p.province} />
 			)}
@@ -139,13 +138,10 @@ function Aside(p: AsideProps) {
 	);
 }
 
-/** National map, or the cities of one province when :code is set. */
-export default function MapPage() {
-	const { code } = useParams();
+/** Selected city; outside a province, picking opens a province. */
+function useSelect(code?: string) {
 	const navigate = useNavigate();
-	const [hover, setHover] = useState<HoverInfo | null>(null);
 	const [city, setCity] = useState<string | null>(null);
-	const d = useMapData(code);
 
 	useEffect(() => {
 		setCity(null);
@@ -158,41 +154,51 @@ export default function MapPage() {
 			navigate(`/provinsi/${c}`);
 		}
 	};
-	const province = d.provinces?.data.find((p) => p.code === code);
+	const open = (c: string) => navigate(`/provinsi/${c}`);
+	return { city, select, open };
+}
+
+/** National map, or the cities of one province when :code is set. */
+export default function MapPage() {
+	const { code } = useParams();
+	const { city, select, open } = useSelect(code);
+	const d = useMapData(code);
+	const list = d.provinces?.data;
+	const province = list?.find((p) => p.code === code);
 
 	return (
-		<div className="flex h-screen flex-col text-slate-800">
-			<Header updated={province?.observed_at} />
+		<div className="flex h-screen flex-col bg-slate-100
+			text-slate-900">
+			<Header
+				provinces={list}
+				updated={province?.observed_at}
+				onPick={open}
+			/>
 			<div className="flex min-h-0 flex-1">
-				<Aside
-					code={code}
-					province={province}
-					provinces={d.provinces?.data}
-					cities={d.cities?.data}
-					city={city}
-					failed={d.failed}
-					loading={d.loading}
-					onPick={select}
-				/>
 				<section className="relative flex-1">
 					<WeatherMap
 						data={d.data}
 						fitKey={code ?? 'national'}
 						selected={city}
 						onSelect={select}
-						onHover={setHover}
 					/>
-					{hover && (
-						<div className={LABEL}>
-							{hover.name} · {fmt(hover.temp, '°C')}
-						</div>
-					)}
-					<div className="absolute bottom-3 left-3">
+					<div className="absolute bottom-3 left-3 z-[1000]">
 						<Legend />
 					</div>
 				</section>
+				<Aside
+					code={code}
+					province={province}
+					provinces={list}
+					cities={d.cities?.data}
+					city={city}
+					failed={d.failed}
+					loading={d.loading}
+					onPick={select}
+				/>
 			</div>
-			<footer className={FOOTER}>
+			<footer className="border-t border-slate-200 bg-white px-4
+				py-1 text-xs text-slate-500">
 				{d.provinces?.attribution ?? ATTRIBUTION}
 			</footer>
 		</div>
