@@ -32,7 +32,7 @@ vi.mock('maplibre-gl', () => {
 		}
 		remove() {}
 	}
-	return { Map: FakeMap };
+	return { Map: FakeMap, setWorkerUrl() {} };
 });
 
 const ATTR =

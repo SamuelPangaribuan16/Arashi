@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { Map as MapLibre } from 'maplibre-gl';
+import { Map as MapLibre, setWorkerUrl } from 'maplibre-gl';
 import type {
 	ExpressionSpecification,
 	GeoJSONSource,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { boundsOf, NO_DATA, TEMP_STOPS } from './geo';
 import type { FeatureCollection } from './geo';
+
+// MapLibre looks for its worker next to itself, which breaks once
+// the bundler moves the library. Point it at the worker file.
+setWorkerUrl(workerUrl);
 
 /** What the pointer is over, for the floating label. */
 export interface HoverInfo {
@@ -166,5 +171,11 @@ export default function WeatherMap(props: Props) {
 		}
 	}, [props.selected]);
 
-	return <div ref={box} className="absolute inset-0" />;
+	// maplibre-gl.css sets position on its own container and wins
+	// over Tailwind, so the sized wrapper is a separate element.
+	return (
+		<div className="absolute inset-0">
+			<div ref={box} className="h-full w-full" />
+		</div>
+	);
 }
