@@ -4,7 +4,9 @@ import { fmt, wib } from './format';
 
 const ROW =
 	'flex w-full items-center justify-between px-3 py-2 text-left';
-const CHIP = 'flex items-center gap-1.5 text-sm font-medium';
+const CHIP =
+	'flex shrink-0 items-center gap-1.5 whitespace-nowrap '
+	+ 'text-sm font-medium';
 
 function Chip({ temp }: { temp: number | null }) {
 	return (
