@@ -5,3 +5,52 @@
 
 Based on `workflow/stubgo@master`.
 
+
+## Tentang
+
+Crawler dan REST API untuk Arashi, dashboard cuaca Indonesia. Data
+cuaca dari BMKG, NASA, dan OpenWeather disimpan di PostgreSQL.
+
+## Proses pembuatan
+
+1. Kerangka dibuat dari stub resmi: `semia init -stub stubgo -dir hare`.
+   `Makefile` dan struktur folder stub tidak diubah karena dipakai
+   pipeline Jenkins.
+2. `go.mod` dinaikkan ke Go 1.22 agar bisa memakai `slog` dan routing
+   method di `net/http`. Driver database: `pgx` v5.7.2.
+3. Paket `store` dibuat lebih dulu karena paket lain bergantung padanya:
+   - `store/schema.sql`: tabel `sources`, `regions` (provinsi dan kota),
+     dan `observations`. Observasi unik per (wilayah, sumber, waktu)
+     supaya crawl ulang tidak menggandakan data.
+   - `store/store.go`: `Open`, `Migrate`, `UpsertRegion`, `ListRegions`,
+     `SaveObservation`, `LatestByLevel`.
+
+## Status
+
+- [x] `store`
+- [ ] `source`: crawler BMKG, lalu NASA dan OpenWeather
+- [ ] `api`: REST di port 8080
+- [ ] `cmd/hare`: masih cetak "hello world"
+
+## Menjalankan di lokal
+
+PostgreSQL untuk pengembangan:
+
+    docker run -d --name arashi-pg -e POSTGRES_PASSWORD=arashi \
+        -e POSTGRES_DB=arashi_test -p 127.0.0.1:5432:5432 postgres:16
+
+Test paket `store` (di-skip kalau `ARASHI_TEST_DSN` kosong):
+
+    ARASHI_TEST_DSN='postgres://postgres:arashi@127.0.0.1:5432/arashi_test?sslmode=disable' \
+        go test ./store/
+
+Test dan lint seperti di CI, dijalankan dari folder `hare`:
+
+    docker-gotest 1.22
+
+## Catatan
+
+- Lint `bfi-revive` membatasi baris 72 kolom, dengan tab dihitung 4.
+- Jangan biarkan `go mod tidy` di Go yang lebih baru menaikkan baris
+  `go` di `go.mod`. `go-internal` dipin ke v1.12.0 karena v1.16.0
+  mensyaratkan Go 1.25.
