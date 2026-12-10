@@ -7,10 +7,13 @@ import {
 	fetchGeo,
 	fetchProvinces,
 } from './api';
+import { ApiError } from './api';
 import type { CityItem, ProvinceItem } from './api';
 import { EMPTY, mergeWeather } from './geo';
+import { useSession } from './auth';
 import { wib } from './format';
 import Legend from './Legend';
+import Logo from './Logo';
 import SearchBox from './SearchBox';
 import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
 import WeatherMap from './WeatherMap';
@@ -46,35 +49,21 @@ function useMapData(code?: string) {
 		provinces: provinces.data,
 		cities: cities.data,
 		failed: provinces.isError || cities.isError || geo.isError,
+		unauthorized: [provinces.error, cities.error].some(
+			(e) => e instanceof ApiError && e.status === 401),
 		loading: provinces.isPending || geo.isPending,
 	};
-}
-
-function Logo() {
-	return (
-		<svg viewBox="0 0 32 32" fill="none" className="h-6 w-6">
-			<circle cx="16" cy="16" r="15" fill="#22d3ee" />
-			<path
-				d="M7 19c2-5 6-8 11-8 3 0 5 1 7 3"
-				stroke="#0f172a" strokeWidth="2.2"
-				strokeLinecap="round"
-			/>
-			<path
-				d="M9 24c3-3 6-4 10-4 2 0 4 .6 5 1.4"
-				stroke="#0f172a" strokeWidth="2.2"
-				strokeLinecap="round" opacity=".6"
-			/>
-		</svg>
-	);
 }
 
 interface HeaderProps {
 	provinces?: ProvinceItem[];
 	updated?: string;
+	username?: string;
 	onPick: (_code: string) => void;
+	onLogout: () => void;
 }
 
-function Header({ provinces, updated, onPick }: HeaderProps) {
+function Header(p: HeaderProps) {
 	return (
 		<header className="flex items-center gap-4 bg-slate-900 px-4
 			py-2 text-white">
@@ -82,11 +71,19 @@ function Header({ provinces, updated, onPick }: HeaderProps) {
 				<Logo />
 				Arashi
 			</h1>
-			<SearchBox items={provinces ?? []} onPick={onPick} />
+			<SearchBox items={p.provinces ?? []} onPick={p.onPick} />
 			<p className="ml-auto text-xs text-slate-300">
 				Prakiraan cuaca BMKG
-				{updated && ` · diperbarui ${wib(updated)}`}
+				{p.updated && ` · diperbarui ${wib(p.updated)}`}
 			</p>
+			<span className="text-sm text-slate-200">{p.username}</span>
+			<button
+				className="rounded-lg border border-slate-600 px-3 py-1
+					text-sm text-slate-200 hover:bg-slate-800"
+				onClick={p.onLogout}
+			>
+				Keluar
+			</button>
 		</header>
 	);
 }
@@ -163,6 +160,7 @@ export default function MapPage() {
 	const { code } = useParams();
 	const { city, select, open } = useSelect(code);
 	const d = useMapData(code);
+	const session = useSession(d.unauthorized);
 	const list = d.provinces?.data;
 	const province = list?.find((p) => p.code === code);
 
@@ -172,7 +170,9 @@ export default function MapPage() {
 			<Header
 				provinces={list}
 				updated={province?.observed_at}
+				username={session.username}
 				onPick={open}
+				onLogout={session.logout}
 			/>
 			<div className="flex min-h-0 flex-1">
 				<section className="relative flex-1">

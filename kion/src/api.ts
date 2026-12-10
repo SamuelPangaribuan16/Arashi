@@ -31,16 +31,86 @@ export interface Envelope<T> {
 export const ATTRIBUTION =
 	'Sumber data: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)';
 
-/** Where the hare API lives; override with VITE_API_URL. */
+/**
+ * Where the hare API lives; override with VITE_API_URL. It is
+ * "localhost", like the page, so the session cookie counts as
+ * same-site.
+ */
 export const API_URL: string =
-	import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8080';
+	import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 
-async function getJSON<T>(url: string): Promise<T> {
-	const res = await fetch(url);
-	if (!res.ok) {
-		throw new Error(`${url}: HTTP ${res.status}`);
+/** A failed request; status is the HTTP status. */
+export class ApiError extends Error {
+	status: number;
+
+	constructor(status: number, message: string) {
+		super(message);
+		this.status = status;
 	}
-	return await res.json() as T;
+}
+
+async function reason(res: Response, url: string): Promise<string> {
+	try {
+		const body = await res.json() as { error?: string };
+		if (body.error) {
+			return body.error;
+		}
+	} catch {
+		// not JSON; fall through
+	}
+	return `${url}: HTTP ${res.status}`;
+}
+
+async function request<T>(
+	url: string, init?: Parameters<typeof fetch>[1],
+): Promise<T> {
+	const res = await fetch(url, { credentials: 'include', ...init });
+	if (!res.ok) {
+		throw new ApiError(res.status, await reason(res, url));
+	}
+	return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+function getJSON<T>(url: string): Promise<T> {
+	return request<T>(url);
+}
+
+export interface Me {
+	username: string;
+}
+
+export interface Credentials {
+	username: string;
+	password: string;
+}
+
+/** The logged-in user, or null when nobody is. */
+export async function fetchMe(): Promise<Me | null> {
+	try {
+		return await getJSON<Me>(`${API_URL}/api/v1/auth/me`);
+	} catch (e) {
+		if (e instanceof ApiError && e.status === 401) {
+			return null;
+		}
+		throw e;
+	}
+}
+
+/** Log in or sign up; both start a session. */
+export function sendCredentials(
+	kind: 'login' | 'register', c: Credentials,
+): Promise<Me> {
+	return request<Me>(`${API_URL}/api/v1/auth/${kind}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(c),
+	});
+}
+
+export function logout(): Promise<void> {
+	return request<void>(`${API_URL}/api/v1/auth/logout`, {
+		method: 'POST',
+	});
 }
 
 export function fetchProvinces(): Promise<Envelope<ProvinceItem>> {

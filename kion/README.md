@@ -52,6 +52,15 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
 - [ ] Pemecahan bundle (maplibre membuat JS sekitar 1,4 MB)
 - [ ] NASA / OpenWeather
 
+## Login
+
+Semua halaman peta dilindungi (`RequireAuth`). Tanpa sesi, pengguna
+dialihkan ke `/masuk` yang berisi form masuk dan daftar. Sesi berupa
+cookie `HttpOnly` dari API `hare`, jadi kode frontend tidak pernah
+memegang token. Semua permintaan ke API memakai
+`credentials: 'include'`. Alamat API bawaan `http://localhost:8080`
+(bukan `127.0.0.1`) agar cookie dianggap sama-situs dengan halaman.
+
 ## Menjalankan
 
 Node tidak perlu terpasang di host. Test, lint, dan build seperti di CI,

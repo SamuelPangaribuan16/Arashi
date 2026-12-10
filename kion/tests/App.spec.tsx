@@ -70,14 +70,48 @@ const CITIES = {
 
 const GEO = { type: 'FeatureCollection', features: [] };
 
-function fakeFetch(url: string) {
-	let body: unknown = GEO;
-	if (url.endsWith('/api/v1/provinces')) {
-		body = PROVINCES;
-	} else if (url.includes('/api/v1/provinces/')) {
-		body = CITIES;
+// Whether the fake server thinks we have a session.
+let loggedIn = true;
+
+function reply(body: unknown, status = 200) {
+	return Promise.resolve(
+		new Response(JSON.stringify(body), { status }));
+}
+
+type Init = Parameters<typeof fetch>[1];
+
+function auth(url: string, init?: Init) {
+	if (url.endsWith('/auth/logout')) {
+		loggedIn = false;
+		return Promise.resolve(new Response(null, { status: 204 }));
 	}
-	return Promise.resolve(new Response(JSON.stringify(body)));
+	if (url.endsWith('/auth/me')) {
+		return loggedIn
+			? reply({ username: 'sam' })
+			: reply({ error: 'unauthorized' }, 401);
+	}
+	const c = JSON.parse(String(init?.body ?? '{}'));
+	if (url.endsWith('/auth/login') && c.password !== 'rahasia123') {
+		return reply({ error: 'username atau password salah' }, 401);
+	}
+	if (c.username === 'taken') {
+		return reply({ error: 'username sudah dipakai' }, 409);
+	}
+	loggedIn = true;
+	return reply({ username: c.username }, 200);
+}
+
+function fakeFetch(url: string, init?: Init) {
+	if (url.includes('/auth/')) {
+		return auth(url, init);
+	}
+	if (url.endsWith('/api/v1/provinces')) {
+		return reply(PROVINCES);
+	}
+	if (url.includes('/api/v1/provinces/')) {
+		return reply(CITIES);
+	}
+	return reply(GEO);
 }
 
 function renderAt(path: string) {
@@ -95,6 +129,7 @@ function renderAt(path: string) {
 
 describe('App', () => {
 	beforeEach(() => {
+		loggedIn = true;
 		vi.stubGlobal('fetch', vi.fn(fakeFetch));
 	});
 
@@ -147,6 +182,105 @@ describe('App', () => {
 		await userEvent.type(
 			screen.getByLabelText('Cari provinsi'), 'zzz');
 		expect(screen.getByText('Tidak ditemukan'))
+			.toBeInTheDocument();
+	});
+
+	it('shows who is logged in', async () => {
+		renderAt('/');
+		expect(await screen.findByText('sam')).toBeInTheDocument();
+	});
+
+	it('sends visitors with no session to login', async () => {
+		loggedIn = false;
+		renderAt('/');
+		expect(await screen.findByLabelText('Username'))
+			.toBeInTheDocument();
+		expect(screen.queryByText('DKI Jakarta')).toBeNull();
+	});
+
+	it('logs in and shows the map', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.type(
+			await screen.findByLabelText('Username'), 'sam');
+		await userEvent.type(
+			screen.getByLabelText('Password'), 'rahasia123');
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Masuk' }));
+		expect(await screen.findByText('DKI Jakarta'))
+			.toBeInTheDocument();
+	});
+
+	it('shows the server reason for a wrong password', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.type(
+			await screen.findByLabelText('Username'), 'sam');
+		await userEvent.type(
+			screen.getByLabelText('Password'), 'salah');
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Masuk' }));
+		expect(await screen.findByRole('alert'))
+			.toHaveTextContent('username atau password salah');
+	});
+
+	it('checks the sign-up form before sending it', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.click(
+			await screen.findByRole('tab', { name: 'Daftar' }));
+		await userEvent.type(screen.getByLabelText('Username'), 'budi');
+		await userEvent.type(
+			screen.getByLabelText('Password'), 'rahasia123');
+		await userEvent.type(
+			screen.getByLabelText('Ulangi password'), 'lain-lagi');
+		const make = screen.getByRole('button', { name: 'Buat akun' });
+		await userEvent.click(make);
+		expect(screen.getByRole('alert'))
+			.toHaveTextContent('Konfirmasi password tidak sama.');
+		expect(fetch).not.toHaveBeenCalledWith(
+			expect.stringContaining('/auth/register'),
+			expect.anything());
+	});
+
+	it('signs up and lands on the map', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.click(
+			await screen.findByRole('tab', { name: 'Daftar' }));
+		await userEvent.type(screen.getByLabelText('Username'), 'budi');
+		await userEvent.type(
+			screen.getByLabelText('Password'), 'rahasia123');
+		await userEvent.type(
+			screen.getByLabelText('Ulangi password'), 'rahasia123');
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Buat akun' }));
+		expect(await screen.findByText('DKI Jakarta'))
+			.toBeInTheDocument();
+	});
+
+	it('tells a new user that the name is taken', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.click(
+			await screen.findByRole('tab', { name: 'Daftar' }));
+		await userEvent.type(
+			screen.getByLabelText('Username'), 'taken');
+		await userEvent.type(
+			screen.getByLabelText('Password'), 'rahasia123');
+		await userEvent.type(
+			screen.getByLabelText('Ulangi password'), 'rahasia123');
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Buat akun' }));
+		expect(await screen.findByRole('alert'))
+			.toHaveTextContent('username sudah dipakai');
+	});
+
+	it('logs out and goes back to the login page', async () => {
+		renderAt('/');
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Keluar' }));
+		expect(await screen.findByLabelText('Username'))
 			.toBeInTheDocument();
 	});
 

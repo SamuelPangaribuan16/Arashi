@@ -1,12 +1,21 @@
 import { Route, Routes } from 'react-router-dom';
+import LoginPage from './LoginPage';
 import MapPage from './MapPage';
+import RequireAuth from './RequireAuth';
 
-/** Routes: the national map and one province's cities. */
+const page = (
+	<RequireAuth>
+		<MapPage />
+	</RequireAuth>
+);
+
+/** Routes: login, the national map, one province's cities. */
 export default function App() {
 	return (
 		<Routes>
-			<Route path="/" element={<MapPage />} />
-			<Route path="/provinsi/:code" element={<MapPage />} />
+			<Route path="/masuk" element={<LoginPage />} />
+			<Route path="/" element={page} />
+			<Route path="/provinsi/:code" element={page} />
 		</Routes>
 	);
 }
