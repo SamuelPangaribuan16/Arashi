@@ -226,9 +226,7 @@ describe('App', () => {
 
 	it('checks the sign-up form before sending it', async () => {
 		loggedIn = false;
-		renderAt('/masuk');
-		await userEvent.click(
-			await screen.findByRole('tab', { name: 'Daftar' }));
+		renderAt('/daftar');
 		await userEvent.type(screen.getByLabelText('Username'), 'budi');
 		await userEvent.type(
 			screen.getByLabelText('Password'), 'rahasia123');
@@ -245,9 +243,7 @@ describe('App', () => {
 
 	it('signs up and lands on the map', async () => {
 		loggedIn = false;
-		renderAt('/masuk');
-		await userEvent.click(
-			await screen.findByRole('tab', { name: 'Daftar' }));
+		renderAt('/daftar');
 		await userEvent.type(screen.getByLabelText('Username'), 'budi');
 		await userEvent.type(
 			screen.getByLabelText('Password'), 'rahasia123');
@@ -261,9 +257,7 @@ describe('App', () => {
 
 	it('tells a new user that the name is taken', async () => {
 		loggedIn = false;
-		renderAt('/masuk');
-		await userEvent.click(
-			await screen.findByRole('tab', { name: 'Daftar' }));
+		renderAt('/daftar');
 		await userEvent.type(
 			screen.getByLabelText('Username'), 'taken');
 		await userEvent.type(
@@ -274,6 +268,28 @@ describe('App', () => {
 			screen.getByRole('button', { name: 'Buat akun' }));
 		expect(await screen.findByRole('alert'))
 			.toHaveTextContent('username sudah dipakai');
+	});
+
+	it('keeps sign-up off the login page', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await screen.findByLabelText('Username');
+		expect(screen.queryByLabelText('Ulangi password')).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Buat akun' }))
+			.toBeNull();
+	});
+
+	it('moves between login and sign-up by link', async () => {
+		loggedIn = false;
+		renderAt('/masuk');
+		await userEvent.click(
+			await screen.findByRole('link', { name: 'Daftar' }));
+		expect(await screen.findByLabelText('Ulangi password'))
+			.toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole('link', { name: 'Masuk' }));
+		await screen.findByRole('button', { name: 'Masuk' });
+		expect(screen.queryByLabelText('Ulangi password')).toBeNull();
 	});
 
 	it('logs out and goes back to the login page', async () => {

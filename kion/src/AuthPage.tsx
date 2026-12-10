@@ -1,26 +1,26 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, sendCredentials } from './api';
 import type { Credentials } from './api';
 import { useMe } from './auth';
 import Logo from './Logo';
 
-type Mode = 'login' | 'register';
+export type Mode = 'login' | 'register';
 
 const INPUT =
 	'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 '
 	+ 'text-sm font-normal text-slate-900 focus:border-cyan-600 '
 	+ 'focus:outline-none';
-const TAB = 'flex-1 rounded-md px-2 py-1.5 text-sm font-semibold';
 const LABEL = 'mt-3 block text-xs font-semibold text-slate-600';
-const TABS = 'flex gap-1 rounded-lg bg-slate-100 p-1';
 const PAGE =
 	'grid min-h-screen place-items-center p-6 '
 	+ 'bg-gradient-to-br from-slate-900 to-cyan-900';
 const CARD = 'w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl';
 const TITLE = 'flex items-center gap-2 text-2xl font-bold';
+const SUBTITLE = 'Dashboard cuaca Indonesia';
+const SWITCH = 'mt-5 text-center text-sm text-slate-600';
 const ALERT = 'mt-3 text-sm text-red-600';
 const SUBMIT =
 	'mt-5 w-full rounded-lg bg-cyan-700 px-4 py-2.5 '
@@ -70,32 +70,29 @@ function errorText(e: unknown): string {
 		: 'Tidak bisa menghubungi server.';
 }
 
-function Tabs(p: { mode: Mode; onPick: (_m: Mode) => void }) {
-	const pick = (m: Mode) => (
-		<button
-			type="button"
-			role="tab"
-			aria-selected={p.mode === m}
-			className={TAB + (p.mode === m ? ' bg-white shadow' : '')}
-			onClick={() => p.onPick(m)}
-		>
-			{m === 'login' ? 'Masuk' : 'Daftar'}
-		</button>
-	);
+/** Where to go instead: the other form. */
+function Switch({ signup }: { signup: boolean }) {
 	return (
-		<div role="tablist" className={TABS}>
-			{pick('login')}
-			{pick('register')}
-		</div>
+		<p className={SWITCH}>
+			{signup ? 'Sudah punya akun? ' : 'Belum punya akun? '}
+			<Link
+				to={signup ? '/masuk' : '/daftar'}
+				className="font-semibold text-cyan-700"
+			>
+				{signup ? 'Masuk' : 'Daftar'}
+			</Link>
+		</p>
 	);
 }
 
-/** Login and sign-up in one card. */
-export default function LoginPage() {
+/**
+ * The login form, or the sign-up form when mode is "register". They
+ * live on separate pages, so give each route its own key.
+ */
+export default function AuthPage({ mode }: { mode: Mode }) {
 	const me = useMe();
 	const navigate = useNavigate();
 	const client = useQueryClient();
-	const [mode, setMode] = useState<Mode>('login');
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
 	const [again, setAgain] = useState('');
@@ -127,11 +124,6 @@ export default function LoginPage() {
 			send.mutate(c);
 		}
 	};
-	const switchTo = (m: Mode) => {
-		setMode(m);
-		setLocal('');
-		send.reset();
-	};
 	const error = local || (send.isError ? errorText(send.error) : '');
 	const signup = mode === 'register';
 	const cur = 'current-password';
@@ -146,10 +138,9 @@ export default function LoginPage() {
 					<Logo />
 					Arashi
 				</h1>
-				<p className="mb-5 mt-1 text-sm text-slate-600">
-					Dashboard cuaca Indonesia
+				<p className="mb-2 mt-1 text-sm text-slate-600">
+					{signup ? 'Buat akun baru' : SUBTITLE}
 				</p>
-				<Tabs mode={mode} onPick={switchTo} />
 				<Field
 					label="Username"
 					type="text"
@@ -185,6 +176,7 @@ export default function LoginPage() {
 				>
 					{signup ? 'Buat akun' : 'Masuk'}
 				</button>
+				<Switch signup={signup} />
 			</form>
 		</div>
 	);
