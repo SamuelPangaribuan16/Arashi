@@ -86,6 +86,29 @@ Catatan penting:
   (`hare -listen ... -every 6h`). Kalau proses itu berhenti, pembaruan
   ikut berhenti.
 
+## Login dan keamanan
+
+Semua data cuaca hanya bisa dibaca setelah login.
+
+- Pengguna mendaftar sendiri di halaman `/masuk` (username 3-32
+  karakter huruf kecil/angka/`.`/`_`/`-`, password 8-72 karakter).
+- Password disimpan sebagai hash **bcrypt**, tidak pernah sebagai teks.
+- Login membuat **sesi** selama 7 hari. Browser menerimanya sebagai
+  cookie `arashi_session` (`HttpOnly`, `SameSite=Lax`, dan `Secure`
+  bila `-secure-cookie` dipakai). Database hanya menyimpan **hash**
+  token sesi, sehingga database yang bocor tidak memberi sesi yang
+  bisa dipakai.
+- Percobaan masuk/daftar dibatasi 10 kali per menit per IP.
+- Pesan galat login sama untuk "username tidak ada" dan "password
+  salah", dan waktunya disamakan, agar daftar username tidak bisa
+  ditebak.
+- Hanya origin frontend yang diizinkan CORS (`-origin`), dengan
+  cookie.
+
+Batasan: belum ada verifikasi email, reset password, atau peran
+(semua pengguna terdaftar bisa melihat semua data). Di belakang proxy,
+batas per IP dihitung per alamat proxy.
+
 ## Keterbatasan yang diketahui
 
 - Angka kota = angka satu desa wakil. Beberapa wakil masih berupa

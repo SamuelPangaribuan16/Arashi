@@ -48,6 +48,27 @@ Test dan lint seperti di CI, dijalankan dari folder `hare`:
 
     docker-gotest 1.22
 
+## API
+
+| Metode dan jalur | Isi | Perlu login |
+|---|---|---|
+| `GET /healthz` | status | tidak |
+| `POST /api/v1/auth/register` | `{username, password}`, membuat akun dan sesi | tidak |
+| `POST /api/v1/auth/login` | `{username, password}` | tidak |
+| `POST /api/v1/auth/logout` | mengakhiri sesi | tidak |
+| `GET /api/v1/auth/me` | pengguna saat ini | ya |
+| `GET /api/v1/provinces` | cuaca per provinsi | ya |
+| `GET /api/v1/provinces/{code}/cities` | cuaca per kota | ya |
+
+Flag penting `cmd/hare`: `-listen` (alamat API), `-every` (interval
+crawl), `-origin` (origin frontend untuk CORS, bawaan
+`http://localhost:5173`), `-secure-cookie` (pakai di belakang HTTPS).
+Skema `users` dan `sessions` dibuat otomatis oleh `Migrate`.
+
+Cookie sesi hanya terkirim bila halaman dan API sama-situs, jadi buka
+frontend lewat `http://localhost:5173` dan API di `localhost:8080`
+(bukan `127.0.0.1`).
+
 ## Catatan
 
 - Lint `bfi-revive` membatasi baris 72 kolom, dengan tab dihitung 4.

@@ -37,8 +37,9 @@ func f64(v float64) *float64 { return &v }
 
 func do(f fakeReader, method, path string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, nil)
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: goodToken})
 	rec := httptest.NewRecorder()
-	New(f).Handler().ServeHTTP(rec, req)
+	New(f, newFakeAccounts()).Handler().ServeHTTP(rec, req)
 	return rec
 }
 

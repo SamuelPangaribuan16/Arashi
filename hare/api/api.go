@@ -32,14 +32,22 @@ type Server struct {
 	MaxAge time.Duration // ignore readings older than this
 	Origin string        // allowed CORS origin; empty disables
 	Now    func() time.Time
+
+	Auth         Accounts // users and sessions
+	SecureCookie bool     // mark the session cookie Secure (HTTPS)
+
+	limit *limiter
 }
 
-// New returns a Server with development defaults.
-func New(st Reader) *Server {
+// New returns a Server with development defaults. Weather data is
+// served only to logged-in users, so accounts are required.
+func New(st Reader, auth Accounts) *Server {
 	return &Server{
 		Store:  st,
+		Auth:   auth,
 		MaxAge: 6 * time.Hour,
 		Origin: "http://localhost:5173",
+		limit:  newLimiter(10, time.Minute),
 	}
 }
 
@@ -92,30 +100,49 @@ type envelope struct {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
-	mux.HandleFunc("GET /api/v1/provinces", s.provinces)
-	mux.HandleFunc(
-		"GET /api/v1/provinces/{code}/cities", s.cities)
+	mux.HandleFunc("POST /api/v1/auth/register", s.register)
+	mux.HandleFunc("POST /api/v1/auth/login", s.login)
+	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
+	mux.HandleFunc("GET /api/v1/auth/me", s.me)
+	mux.HandleFunc("GET /api/v1/provinces", s.protect(s.provinces))
+	mux.HandleFunc("GET /api/v1/provinces/{code}/cities",
+		s.protect(s.cities))
 	return s.cors(mux)
 }
 
+// cors allows the frontend origin to send its session cookie, and
+// answers preflight requests.
 func (s *Server) cors(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			h := w.Header()
 			if s.Origin != "" {
-				w.Header().Set(
-					"Access-Control-Allow-Origin", s.Origin)
+				h.Set("Access-Control-Allow-Origin", s.Origin)
+				h.Set("Access-Control-Allow-Credentials", "true")
+				h.Add("Vary", "Origin")
+			}
+			if s.Origin != "" && r.Method == http.MethodOptions {
+				h.Set("Access-Control-Allow-Methods",
+					"GET, POST, OPTIONS")
+				h.Set("Access-Control-Allow-Headers", "Content-Type")
+				h.Set("Access-Control-Max-Age", "600")
+				w.WriteHeader(http.StatusNoContent)
+				return
 			}
 			next.ServeHTTP(w, r)
 		})
 }
 
+func (s *Server) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
 // since is the oldest reading time that is still shown.
 func (s *Server) since() time.Time {
-	now := time.Now
-	if s.Now != nil {
-		now = s.Now
-	}
-	return now().Add(-s.MaxAge)
+	return s.now().Add(-s.MaxAge)
 }
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {

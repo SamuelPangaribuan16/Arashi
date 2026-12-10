@@ -23,7 +23,8 @@ func newTestStore(t *testing.T) (*Store, context.Context) {
 	t.Cleanup(func() { s.Close() })
 
 	_, err = s.db.ExecContext(ctx,
-		`DROP TABLE IF EXISTS observations, regions, sources CASCADE`)
+		`DROP TABLE IF EXISTS sessions, users,
+			observations, regions, sources CASCADE`)
 	require.NoError(t, err)
 	require.NoError(t, s.Migrate(ctx))
 	return s, ctx

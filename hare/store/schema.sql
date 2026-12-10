@@ -34,3 +34,21 @@ CREATE TABLE IF NOT EXISTS observations (
 
 CREATE INDEX IF NOT EXISTS observations_latest_idx
 	ON observations (region_id, observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS users (
+	id            SERIAL PRIMARY KEY,
+	username      TEXT NOT NULL UNIQUE CHECK (username = lower(username)),
+	password_hash TEXT NOT NULL,
+	created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Only a hash of the session token is stored, so a leaked database
+-- does not hand out working sessions.
+CREATE TABLE IF NOT EXISTS sessions (
+	token_hash BYTEA PRIMARY KEY,
+	user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+	expires_at TIMESTAMPTZ NOT NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions (expires_at);

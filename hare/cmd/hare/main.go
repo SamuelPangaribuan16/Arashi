@@ -32,6 +32,10 @@ func main() {
 	every := flag.Duration("every", 0,
 		"Crawl repeatedly at this interval, e.g. 6h. "+
 			"Zero crawls once.")
+	origin := flag.String("origin", "http://localhost:5173",
+		"Frontend origin allowed by CORS.")
+	secure := flag.Bool("secure-cookie", false,
+		"Mark the session cookie Secure. Use it behind HTTPS.")
 	flag.Parse()
 
 	if *showVersion {
@@ -44,7 +48,8 @@ func main() {
 		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, *dsn, *seed, *listen, *every); err != nil {
+	if err := run(ctx, *dsn, *seed, *listen, *every,
+		webOpts{*origin, *secure}); err != nil {
 		slog.Error("hare failed", "err", err)
 		os.Exit(1)
 	}
@@ -53,7 +58,7 @@ func main() {
 // run opens the store, then either serves the API or crawls once.
 func run(
 	ctx context.Context, dsn, seedPath, listen string,
-	every time.Duration,
+	every time.Duration, web webOpts,
 ) error {
 	if dsn == "" {
 		return errors.New("no DSN: set -dsn or $ARASHI_DSN")
@@ -78,7 +83,7 @@ func run(
 			}
 		}()
 	}
-	return serve(ctx, st, listen)
+	return serve(ctx, st, listen, web)
 }
 
 // crawl seeds regions and crawls BMKG, once or every interval.
@@ -122,13 +127,40 @@ func crawl(
 	}
 }
 
+// webOpts configures how the API is exposed.
+type webOpts struct {
+	origin       string
+	secureCookie bool
+}
+
+// purgeLoop drops expired sessions now and then.
+func purgeLoop(ctx context.Context, st *store.Store) {
+	for {
+		n, err := st.PurgeSessions(ctx, time.Now())
+		if err != nil && ctx.Err() == nil {
+			slog.Warn("purge sessions", "err", err)
+		} else if n > 0 {
+			slog.Info("purged sessions", "n", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
+}
+
 // serve runs the REST API until ctx is cancelled.
 func serve(
-	ctx context.Context, st *store.Store, addr string,
+	ctx context.Context, st *store.Store, addr string, web webOpts,
 ) error {
+	a := api.New(st, st)
+	a.Origin = web.origin
+	a.SecureCookie = web.secureCookie
+	go purgeLoop(ctx, st)
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(st).Handler(),
+		Handler:           a.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	errc := make(chan error, 1)
