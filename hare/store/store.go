@@ -1,0 +1,226 @@
+// Package store persists regions and weather observations in
+// PostgreSQL.
+package store
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"errors"
+	"fmt"
+	"time"
+
+	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+)
+
+//go:embed schema.sql
+var schema string
+
+// Region levels.
+const (
+	LevelProvince = "province"
+	LevelCity     = "city"
+)
+
+// Region is an administrative area.
+type Region struct {
+	ID       int
+	Code     string
+	Name     string
+	Level    string
+	ParentID *int
+	Lat      *float64
+	Lon      *float64
+}
+
+// Observation is one weather reading for a region from one source.
+type Observation struct {
+	RegionID   int
+	Source     string
+	ObservedAt time.Time
+	TempC      *float64
+	Humidity   *float64
+	WindMS     *float64
+	RainMM     *float64
+	Condition  string
+	Raw        []byte // JSON, optional
+}
+
+// Store wraps a PostgreSQL connection pool.
+type Store struct {
+	db *sql.DB
+}
+
+// Open connects to PostgreSQL using a DSN such as
+// postgres://user:pass@localhost:5432/arashi.
+func Open(ctx context.Context, dsn string) (*Store, error) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.PingContext(ctx); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
+// Close releases the connection pool.
+func (s *Store) Close() error {
+	return s.db.Close()
+}
+
+// Migrate creates the schema if it does not exist yet.
+func (s *Store) Migrate(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, schema)
+	return err
+}
+
+// UpsertRegion inserts a region or updates it by code, and returns
+// its ID.
+func (s *Store) UpsertRegion(
+	ctx context.Context, r Region,
+) (int, error) {
+	if r.Level != LevelProvince && r.Level != LevelCity {
+		return 0, fmt.Errorf("invalid region level %q", r.Level)
+	}
+	var id int
+	err := s.db.QueryRowContext(ctx, `
+		INSERT INTO regions (code, name, level, parent_id, lat, lon)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (code) DO UPDATE SET
+			name = EXCLUDED.name,
+			level = EXCLUDED.level,
+			parent_id = EXCLUDED.parent_id,
+			lat = EXCLUDED.lat,
+			lon = EXCLUDED.lon
+		RETURNING id`,
+		r.Code, r.Name, r.Level, r.ParentID, r.Lat, r.Lon,
+	).Scan(&id)
+	return id, err
+}
+
+// ListRegions returns regions of a level, ordered by code. An empty
+// level returns all regions.
+func (s *Store) ListRegions(
+	ctx context.Context, level string,
+) ([]Region, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, code, name, level, parent_id, lat, lon
+		FROM regions
+		WHERE $1 = '' OR level = $1
+		ORDER BY code`, level)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []Region
+	for rows.Next() {
+		var r Region
+		if err := rows.Scan(&r.ID, &r.Code, &r.Name, &r.Level,
+			&r.ParentID, &r.Lat, &r.Lon); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// SaveObservation stores an observation. The source is created on
+// demand. A repeated (region, source, time) overwrites the earlier
+// values, so re-crawling is idempotent.
+func (s *Store) SaveObservation(
+	ctx context.Context, o Observation,
+) error {
+	if o.Source == "" {
+		return errors.New("observation source is empty")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var sid int
+	if err := tx.QueryRowContext(ctx, `
+		INSERT INTO sources (name) VALUES ($1)
+		ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+		RETURNING id`, o.Source).Scan(&sid); err != nil {
+		return err
+	}
+
+	var raw any
+	if len(o.Raw) > 0 {
+		raw = string(o.Raw)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO observations (region_id, source_id, observed_at,
+			temp_c, humidity, wind_ms, rain_mm, condition, raw)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+		ON CONFLICT (region_id, source_id, observed_at) DO UPDATE SET
+			temp_c = EXCLUDED.temp_c,
+			humidity = EXCLUDED.humidity,
+			wind_ms = EXCLUDED.wind_ms,
+			rain_mm = EXCLUDED.rain_mm,
+			condition = EXCLUDED.condition,
+			raw = EXCLUDED.raw`,
+		o.RegionID, sid, o.ObservedAt.UTC(),
+		o.TempC, o.Humidity, o.WindMS, o.RainMM, o.Condition, raw,
+	); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Latest is the newest observation of a region, joined with region
+// info.
+type Latest struct {
+	Region     Region
+	Source     string
+	ObservedAt time.Time
+	TempC      *float64
+	Humidity   *float64
+	WindMS     *float64
+	RainMM     *float64
+	Condition  string
+}
+
+// LatestByLevel returns the newest observation per region of a level,
+// for map display. Regions without observations are omitted.
+func (s *Store) LatestByLevel(
+	ctx context.Context, level string,
+) ([]Latest, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT DISTINCT ON (r.id)
+			r.id, r.code, r.name, r.level, r.parent_id, r.lat, r.lon,
+			s.name, o.observed_at,
+			o.temp_c, o.humidity, o.wind_ms, o.rain_mm,
+			COALESCE(o.condition, '')
+		FROM observations o
+		JOIN regions r ON r.id = o.region_id
+		JOIN sources s ON s.id = o.source_id
+		WHERE r.level = $1
+		ORDER BY r.id, o.observed_at DESC`, level)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []Latest
+	for rows.Next() {
+		var l Latest
+		if err := rows.Scan(
+			&l.Region.ID, &l.Region.Code, &l.Region.Name,
+			&l.Region.Level, &l.Region.ParentID,
+			&l.Region.Lat, &l.Region.Lon,
+			&l.Source, &l.ObservedAt,
+			&l.TempC, &l.Humidity, &l.WindMS, &l.RainMM,
+			&l.Condition,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
