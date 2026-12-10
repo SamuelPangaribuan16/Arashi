@@ -1,0 +1,15 @@
+
+*~
+*.swp
+*.conf
+*.log
+*.ini
+*.bak
+*.json
+
+/hare*
+/dist
+/docs
+
+!hare.go
+!hare_test.go

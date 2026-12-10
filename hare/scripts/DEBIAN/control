@@ -1,0 +1,9 @@
+Package: hare
+Version: PACKAGE_VERSION
+Maintainer: You <you@bfi.io>
+Section: utils
+Priority: extra
+Architecture: ARCH
+Description: Some description.
+  Some longer description.
+
