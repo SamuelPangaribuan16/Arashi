@@ -2,6 +2,7 @@ package crawler
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -113,4 +114,34 @@ func TestRun(t *testing.T) {
 	assert.Equal(t, "Berawan", o.Condition)
 	assert.InDelta(t, 5.0, *o.WindMS, 0.001)
 	assert.Equal(t, 9, o.ObservedAt.Hour())
+}
+
+// TestRealSeed tests the committed seed file for consistency.
+func TestRealSeed(t *testing.T) {
+	f, err := os.Open("../source/seed_regions.csv")
+	require.NoError(t, err)
+	defer f.Close()
+
+	rows, err := LoadSeed(f)
+	require.NoError(t, err)
+
+	provs := make(map[string]bool)
+	for _, r := range rows {
+		if r.Level == store.LevelProvince {
+			provs[r.Code] = true
+		}
+	}
+	assert.Len(t, provs, 38)
+
+	cities := 0
+	for _, r := range rows {
+		if r.Level != store.LevelCity {
+			continue
+		}
+		cities++
+		assert.True(t, provs[r.Parent], "parent of %s", r.Code)
+		assert.True(t, strings.HasPrefix(r.ADM4, r.Code+"."),
+			"adm4 of %s", r.Code)
+	}
+	assert.Greater(t, cities, 500)
 }

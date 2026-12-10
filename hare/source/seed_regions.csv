@@ -1,12 +1,551 @@
 code,name,level,parent,adm4
-31,DKI Jakarta,province,,
+11,Aceh,province,,
+12,Sumatera Utara,province,,
+13,Sumatera Barat,province,,
+14,Riau,province,,
+15,Jambi,province,,
+16,Sumatera Selatan,province,,
+17,Bengkulu,province,,
+18,Lampung,province,,
+19,Kepulauan Bangka Belitung,province,,
+21,Kepulauan Riau,province,,
+31,Daerah Khusus Ibukota Jakarta,province,,
 32,Jawa Barat,province,,
+33,Jawa Tengah,province,,
+34,Daerah Istimewa Yogyakarta,province,,
 35,Jawa Timur,province,,
-31.71,Jakarta Pusat,city,31,31.71.01.1001
-31.73,Jakarta Barat,city,31,31.73.01.1001
-31.74,Jakarta Selatan,city,31,31.74.01.1001
-32.73,Kota Bandung,city,32,32.73.01.1001
+36,Banten,province,,
+51,Bali,province,,
+52,Nusa Tenggara Barat,province,,
+53,Nusa Tenggara Timur,province,,
+61,Kalimantan Barat,province,,
+62,Kalimantan Tengah,province,,
+63,Kalimantan Selatan,province,,
+64,Kalimantan Timur,province,,
+65,Kalimantan Utara,province,,
+71,Sulawesi Utara,province,,
+72,Sulawesi Tengah,province,,
+73,Sulawesi Selatan,province,,
+74,Sulawesi Tenggara,province,,
+75,Gorontalo,province,,
+76,Sulawesi Barat,province,,
+81,Maluku,province,,
+82,Maluku Utara,province,,
+91,Papua,province,,
+92,Papua Barat,province,,
+93,Papua Selatan,province,,
+94,Papua Tengah,province,,
+95,Papua Pegunungan,province,,
+96,Papua Barat Daya,province,,
+11.01,Kabupaten Aceh Selatan,city,11,11.01.08.2001
+11.02,Kabupaten Aceh Tenggara,city,11,11.02.04.2001
+11.03,Kabupaten Aceh Timur,city,11,11.03.03.2001
+11.04,Kabupaten Aceh Tengah,city,11,11.04.01.2003
+11.05,Kabupaten Aceh Barat,city,11,11.05.01.2001
+11.06,Kabupaten Aceh Besar,city,11,11.06.15.2003
+11.07,Kabupaten Pidie,city,11,11.07.09.2001
+11.08,Kabupaten Aceh Utara,city,11,11.08.04.2001
+11.09,Kabupaten Simeulue,city,11,11.09.04.2017
+11.10,Kabupaten Aceh Singkil,city,11,11.10.04.2001
+11.11,Kabupaten Bireuen,city,11,11.11.01.2001
+11.12,Kabupaten Aceh Barat Daya,city,11,11.12.01.2006
+11.13,Kabupaten Gayo Lues,city,11,11.13.01.2001
+11.14,Kabupaten Aceh Jaya,city,11,11.14.01.2001
+11.15,Kabupaten Nagan Raya,city,11,11.15.06.2001
+11.16,Kabupaten Aceh Tamiang,city,11,11.16.03.2001
+11.17,Kabupaten Bener Meriah,city,11,11.17.01.2001
+11.18,Kabupaten Pidie Jaya,city,11,11.18.01.2002
+11.71,Kota Banda Aceh,city,11,11.71.01.2001
+11.72,Kota Sabang,city,11,11.72.01.2004
+11.73,Kota Lhokseumawe,city,11,11.73.02.2005
+11.74,Kota Langsa,city,11,11.74.03.2001
+11.75,Kota Subulussalam,city,11,11.75.01.2001
+12.01,Kabupaten Tapanuli Tengah,city,12,12.01.03.1001
+12.02,Kabupaten Tapanuli Utara,city,12,12.02.01.1001
+12.03,Kabupaten Tapanuli Selatan,city,12,12.03.04.1001
+12.04,Kabupaten Nias,city,12,12.04.06.2006
+12.05,Kabupaten Langkat,city,12,12.05.07.1004
+12.06,Kabupaten Karo,city,12,12.06.01.1009
+12.07,Kabupaten Deli Serdang,city,12,12.07.28.1007
+12.08,Kabupaten Simalungun,city,12,12.08.29.1001
+12.09,Kabupaten Asahan,city,12,12.09.19.1006
+12.10,Kabupaten Labuhanbatu,city,12,12.10.01.1004
+12.11,Kabupaten Dairi,city,12,12.11.01.1010
+12.12,Kabupaten Toba,city,12,12.12.01.1034
+12.13,Kabupaten Mandailing Natal,city,12,12.13.01.1011
+12.14,Kabupaten Nias Selatan,city,12,12.14.06.1008
+12.15,Kabupaten Pakpak Bharat,city,12,12.15.03.2001
+12.16,Kabupaten Humbang Hasundutan,city,12,12.16.06.1001
+12.17,Kabupaten Samosir,city,12,12.17.08.1026
+12.18,Kabupaten Serdang Bedagai,city,12,12.18.04.2006
+12.19,Kabupaten Batu Bara,city,12,12.19.04.1001
+12.20,Kabupaten Padang Lawas Utara,city,12,12.20.01.2001
+12.21,Kabupaten Padang Lawas,city,12,12.21.01.2001
+12.22,Kabupaten Labuhanbatu Selatan,city,12,12.22.01.1001
+12.23,Kabupaten Labuhanbatu Utara,city,12,12.23.01.1001
+12.24,Kabupaten Nias Utara,city,12,12.24.01.2001
+12.25,Kabupaten Nias Barat,city,12,12.25.01.2001
+12.71,Kota Medan,city,12,12.71.01.1001
+12.72,Kota Pematangsiantar,city,12,12.72.01.1001
+12.73,Kota Sibolga,city,12,12.73.02.1001
+12.74,Kota Tanjungbalai,city,12,12.74.01.1001
+12.75,Kota Binjai,city,12,12.75.02.1006
+12.76,Kota Tebing Tinggi,city,12,12.76.03.1004
+12.77,Kota Padangsidimpuan,city,12,12.77.01.1001
+12.78,Kota Gunungsitoli,city,12,12.78.01.1030
+13.01,Kabupaten Pesisir Selatan,city,13,13.01.05.2001
+13.02,Kabupaten Solok,city,13,13.02.03.2001
+13.03,Kabupaten Sijunjung,city,13,13.03.04.2001
+13.04,Kabupaten Tanah Datar,city,13,13.04.01.2001
+13.05,Kabupaten Padang Pariaman,city,13,13.05.17.2004
+13.06,Kabupaten Agam,city,13,13.06.02.2001
+13.07,Kabupaten Lima Puluh Kota,city,13,13.07.05.2007
+13.08,Kabupaten Pasaman,city,13,13.08.05.2001
+13.09,Kabupaten Kepulauan Mentawai,city,13,13.09.08.2003
+13.10,Kabupaten Dharmasraya,city,13,13.10.02.2001
+13.11,Kabupaten Solok Selatan,city,13,13.11.01.2001
+13.12,Kabupaten Pasaman Barat,city,13,13.12.01.2001
+13.71,Kota Padang,city,13,13.71.01.1001
+13.72,Kota Solok,city,13,13.72.01.1001
+13.73,Kota Sawahlunto,city,13,13.73.01.1001
+13.74,Kota Padang Panjang,city,13,13.74.01.1001
+13.75,Kota Bukittinggi,city,13,13.75.01.1001
+13.76,Kota Payakumbuh,city,13,13.76.01.1002
+13.77,Kota Pariaman,city,13,13.77.01.1001
+14.01,Kabupaten Kampar,city,14,14.01.01.1011
+14.02,Kabupaten Indragiri Hulu,city,14,14.02.01.1004
+14.03,Kabupaten Bengkalis,city,14,14.03.01.1001
+14.04,Kabupaten Indragiri Hilir,city,14,14.04.04.1001
+14.05,Kabupaten Pelalawan,city,14,14.05.02.1008
+14.06,Kabupaten Rokan Hulu,city,14,14.06.01.1001
+14.07,Kabupaten Rokan Hilir,city,14,14.07.01.1010
+14.08,Kabupaten Siak,city,14,14.08.01.1001
+14.09,Kabupaten Kuantan Singingi,city,14,14.09.01.1012
+14.10,Kabupaten Kepulauan Meranti,city,14,14.10.01.1001
+14.71,Kota Pekanbaru,city,14,14.71.02.1001
+14.72,Kota Dumai,city,14,14.72.06.1003
+15.01,Kabupaten Kerinci,city,15,15.01.16.2001
+15.02,Kabupaten Merangin,city,15,15.02.02.1009
+15.03,Kabupaten Sarolangun,city,15,15.03.03.1001
+15.04,Kabupaten Batanghari,city,15,15.04.03.1001
+15.05,Kabupaten Muaro Jambi,city,15,15.05.02.1010
+15.06,Kabupaten Tanjung Jabung Barat,city,15,15.06.01.1005
+15.07,Kabupaten Tanjung Jabung Timur,city,15,15.07.01.1010
+15.08,Kabupaten Bungo,city,15,15.08.01.2001
+15.09,Kabupaten Tebo,city,15,15.09.01.1001
+15.71,Kota Jambi,city,15,15.71.02.1002
+15.72,Kota Sungai Penuh,city,15,15.72.01.1001
+16.01,Kabupaten Ogan Komering Ulu,city,16,16.01.13.1003
+16.02,Kabupaten Ogan Komering Ilir,city,16,16.02.05.1002
+16.03,Kabupaten Muara Enim,city,16,16.03.02.1010
+16.04,Kabupaten Lahat,city,16,16.04.10.1031
+16.05,Kabupaten Musi Rawas,city,16,16.05.09.2002
+16.06,Kabupaten Musi Banyuasin,city,16,16.06.01.1009
+16.07,Kabupaten Banyuasin,city,16,16.07.03.1012
+16.08,Kabupaten Ogan Komering Ulu Timur,city,16,16.08.01.1007
+16.09,Kabupaten Ogan Komering Ulu Selatan,city,16,16.09.01.1013
+16.10,Kabupaten Ogan Ilir,city,16,16.10.04.1030
+16.11,Kabupaten Empat Lawang,city,16,16.11.04.1010
+16.12,Kabupaten Penukal Abab Lematang Ilir,city,16,16.12.01.1003
+16.13,Kabupaten Musi Rawas Utara,city,16,16.13.01.1007
+16.71,Kota Palembang,city,16,16.71.01.1001
+16.72,Kota Pagar Alam,city,16,16.72.01.1005
+16.73,Kota Lubuk Linggau,city,16,16.73.01.1001
+16.74,Kota Prabumulih,city,16,16.74.01.1001
+17.01,Kabupaten Bengkulu Selatan,city,17,17.01.04.1022
+17.02,Kabupaten Rejang Lebong,city,17,17.02.09.1012
+17.03,Kabupaten Bengkulu Utara,city,17,17.03.07.1026
+17.04,Kabupaten Kaur,city,17,17.04.01.2001
+17.05,Kabupaten Seluma,city,17,17.05.01.1001
+17.06,Kabupaten Mukomuko,city,17,17.06.02.1009
+17.07,Kabupaten Lebong,city,17,17.07.01.1004
+17.08,Kabupaten Kepahiang,city,17,17.08.04.1003
+17.09,Kabupaten Bengkulu Tengah,city,17,17.09.01.2009
+17.71,Kota Bengkulu,city,17,17.71.01.1001
+18.01,Kabupaten Lampung Selatan,city,18,18.01.06.1007
+18.02,Kabupaten Lampung Tengah,city,18,18.02.04.1005
+18.03,Kabupaten Lampung Utara,city,18,18.03.02.1001
+18.04,Kabupaten Lampung Barat,city,18,18.04.04.1001
+18.05,Kabupaten Tulang Bawang,city,18,18.05.02.1011
+18.06,Kabupaten Tanggamus,city,18,18.06.01.2027
+18.07,Kabupaten Lampung Timur,city,18,18.07.01.2001
+18.08,Kabupaten Way Kanan,city,18,18.08.01.1005
+18.09,Kabupaten Pesawaran,city,18,18.09.01.2001
+18.10,Kabupaten Pringsewu,city,18,18.10.01.1001
+18.11,Kabupaten Mesuji,city,18,18.11.01.2001
+18.12,Kabupaten Tulang Bawang Barat,city,18,18.12.01.1001
+18.13,Kabupaten Pesisir Barat,city,18,18.13.07.2001
+18.71,Kota Bandar Lampung,city,18,18.71.01.1003
+18.72,Kota Metro,city,18,18.72.01.1001
+19.01,Kabupaten Bangka,city,19,19.01.01.1001
+19.02,Kabupaten Belitung,city,19,19.02.01.1001
+19.03,Kabupaten Bangka Selatan,city,19,19.03.01.1001
+19.04,Kabupaten Bangka Tengah,city,19,19.04.01.1001
+19.05,Kabupaten Bangka Barat,city,19,19.05.01.1001
+19.06,Kabupaten Belitung Timur,city,19,19.06.01.2001
+19.71,Kota Pangkal Pinang,city,19,19.71.01.1004
+21.01,Kabupaten Bintan,city,21,21.01.04.1005
+21.02,Kabupaten Karimun,city,21,21.02.03.1001
+21.03,Kabupaten Natuna,city,21,21.03.07.1011
+21.04,Kabupaten Lingga,city,21,21.04.02.1010
+21.05,Kabupaten Kepulauan Anambas,city,21,21.05.01.1001
+21.71,Kota Batam,city,21,21.71.10.1001
+21.72,Kota Tanjung Pinang,city,21,21.72.03.1001
+31.01,Kabupaten Administrasi Kepulauan Seribu,city,31,31.01.01.1001
+31.71,Kota Administrasi Jakarta Pusat,city,31,31.71.06.1001
+31.72,Kota Administrasi Jakarta Utara ,city,31,31.72.03.1001
+31.73,Kota Administrasi Jakarta Barat,city,31,31.73.08.1001
+31.74,Kota Administrasi Jakarta Selatan,city,31,31.74.07.1001
+31.75,Kota Administrasi Jakarta Timur,city,31,31.75.06.1001
+32.01,Kabupaten Bogor,city,32,32.01.01.1006
+32.02,Kabupaten Sukabumi,city,32,32.02.01.1001
+32.03,Kabupaten Cianjur,city,32,32.03.01.1006
+32.04,Kabupaten Bandung,city,32,32.04.37.2001
+32.05,Kabupaten Garut,city,32,32.05.05.1001
+32.06,Kabupaten Tasikmalaya,city,32,32.06.24.2002
+32.07,Kabupaten Ciamis,city,32,32.07.01.1001
+32.08,Kabupaten Kuningan,city,32,32.08.09.1002
+32.09,Kabupaten Cirebon,city,32,32.09.15.1004
+32.10,Kabupaten Majalengka,city,32,32.10.07.1001
+32.11,Kabupaten Sumedang,city,32,32.11.18.1001
+32.12,Kabupaten Indramayu,city,32,32.12.15.1001
+32.13,Kabupaten Subang,city,32,32.13.03.1001
+32.14,Kabupaten Purwakarta,city,32,32.14.01.1001
+32.15,Kabupaten Karawang,city,32,32.15.01.1001
+32.16,Kabupaten Bekasi,city,32,32.16.20.2001
+32.17,Kabupaten Bandung Barat,city,32,32.17.06.2001
+32.18,Kabupaten Pangandaran,city,32,32.18.01.2001
 32.71,Kota Bogor,city,32,32.71.01.1001
-35.78,Kota Surabaya,city,35,35.78.01.1001
-35.73,Kota Malang,city,35,35.73.01.1001
+32.72,Kota Sukabumi,city,32,32.72.01.1001
+32.73,Kota Bandung,city,32,32.73.09.1001
+32.74,Kota Cirebon,city,32,32.74.01.1001
+32.75,Kota Bekasi,city,32,32.75.01.1001
+32.76,Kota Depok,city,32,32.76.01.1006
+32.77,Kota Cimahi,city,32,32.77.02.1006
+32.78,Kota Tasikmalaya,city,32,32.78.01.1001
+32.79,Kota Banjar,city,32,32.79.01.1001
+33.01,Kabupaten Cilacap,city,33,33.01.21.1002
+33.02,Kabupaten Banyumas,city,33,33.02.24.1001
+33.03,Kabupaten Purbalingga,city,33,33.03.05.1001
+33.04,Kabupaten Banjarnegara,city,33,33.04.06.1001
+33.05,Kabupaten Kebumen,city,33,33.05.12.1024
+33.06,Kabupaten Purworejo,city,33,33.06.06.1017
+33.07,Kabupaten Wonosobo,city,33,33.07.09.1002
+33.08,Kabupaten Magelang,city,33,33.08.09.2010
+33.09,Kabupaten Boyolali,city,33,33.09.05.1001
+33.10,Kabupaten Klaten,city,33,33.10.25.1003
+33.11,Kabupaten Sukoharjo,city,33,33.11.04.1012
+33.12,Kabupaten Wonogiri,city,33,33.12.12.1002
+33.13,Kabupaten Karanganyar,city,33,33.13.09.1007
+33.14,Kabupaten Sragen,city,33,33.14.10.1001
+33.15,Kabupaten Grobogan,city,33,33.15.13.1012
+33.16,Kabupaten Blora,city,33,33.16.09.1006
+33.17,Kabupaten Rembang,city,33,33.17.10.1019
+33.18,Kabupaten Pati,city,33,33.18.10.1005
+33.19,Kabupaten Kudus,city,33,33.19.02.1001
+33.20,Kabupaten Jepara,city,33,33.20.06.1001
+33.21,Kabupaten Demak,city,33,33.21.11.1014
+33.22,Kabupaten Semarang,city,33,33.22.18.1008
+33.23,Kabupaten Temanggung,city,33,33.23.03.1001
+33.24,Kabupaten Kendal,city,33,33.24.15.1001
+33.25,Kabupaten Batang,city,33,33.25.11.1013
+33.26,Kabupaten Pekalongan,city,33,33.26.08.1016
+33.27,Kabupaten Pemalang,city,33,33.27.08.1004
+33.28,Kabupaten Tegal,city,33,33.28.10.1006
+33.29,Kabupaten Brebes,city,33,33.29.09.1002
+33.71,Kota Magelang,city,33,33.71.03.1004
+33.72,Kota Surakarta,city,33,33.72.01.1001
+33.73,Kota Salatiga,city,33,33.73.01.1003
+33.74,Kota Semarang,city,33,33.74.01.1001
+33.75,Kota Pekalongan,city,33,33.75.01.1002
+33.76,Kota Tegal,city,33,33.76.01.1001
+34.01,Kabupaten Kulon Progo,city,34,34.01.02.1008
+34.02,Kabupaten Bantul,city,34,34.02.08.2003
+34.03,Kabupaten Gunungkidul,city,34,34.03.01.2001
+34.04,Kabupaten Sleman,city,34,34.04.13.2001
+34.71,Kota Yogyakarta,city,34,34.71.01.1001
+35.01,Kabupaten Pacitan,city,35,35.01.04.1013
+35.02,Kabupaten Ponorogo,city,35,35.02.17.1001
+35.03,Kabupaten Trenggalek,city,35,35.03.11.1002
+35.04,Kabupaten Tulungagung,city,35,35.04.01.1001
+35.05,Kabupaten Blitar,city,35,35.05.10.1008
+35.06,Kabupaten Kediri,city,35,35.06.10.2003
+35.07,Kabupaten Malang,city,35,35.07.13.1010
+35.08,Kabupaten Lumajang,city,35,35.08.10.1003
+35.09,Kabupaten Jember,city,35,35.09.01.2001
+35.10,Kabupaten Banyuwangi,city,35,35.10.16.1001
+35.11,Kabupaten Bondowoso,city,35,35.11.11.1004
+35.12,Kabupaten Situbondo,city,35,35.12.07.1002
+35.13,Kabupaten Probolinggo,city,35,35.13.14.1003
+35.14,Kabupaten Pasuruan,city,35,35.14.14.1001
+35.15,Kabupaten Sidoarjo,city,35,35.15.08.1004
+35.16,Kabupaten Mojokerto,city,35,35.16.08.1007
+35.17,Kabupaten Jombang,city,35,35.17.09.2012
+35.18,Kabupaten Nganjuk,city,35,35.18.13.1001
+35.19,Kabupaten Madiun,city,35,35.19.01.2001
+35.20,Kabupaten Magetan,city,35,35.20.06.1004
+35.21,Kabupaten Ngawi,city,35,35.21.09.2010
+35.22,Kabupaten Bojonegoro,city,35,35.22.15.1001
+35.23,Kabupaten Tuban,city,35,35.23.16.1003
+35.24,Kabupaten Lamongan,city,35,35.24.22.1012
+35.25,Kabupaten Gresik,city,35,35.25.16.1001
+35.26,Kabupaten Bangkalan,city,35,35.26.01.1001
+35.27,Kabupaten Sampang,city,35,35.27.03.1003
+35.28,Kabupaten Pamekasan,city,35,35.28.04.1001
+35.29,Kabupaten Sumenep,city,35,35.29.01.1015
 35.71,Kota Kediri,city,35,35.71.01.1001
+35.72,Kota Blitar,city,35,35.72.02.1002
+35.73,Kota Malang,city,35,35.73.01.1001
+35.74,Kota Probolinggo,city,35,35.74.01.1001
+35.75,Kota Pasuruan,city,35,35.75.01.1001
+35.76,Kota Mojokerto,city,35,35.76.01.1003
+35.77,Kota Madiun,city,35,35.77.01.1001
+35.78,Kota Surabaya,city,35,35.78.01.1001
+35.79,Kota Batu,city,35,35.79.01.1001
+36.01,Kabupaten Pandeglang,city,36,36.01.21.1009
+36.02,Kabupaten Lebak,city,36,36.02.14.1002
+36.03,Kabupaten Tangerang,city,36,36.03.03.1001
+36.04,Kabupaten Serang,city,36,36.04.09.2001
+36.71,Kota Tangerang,city,36,36.71.01.1001
+36.72,Kota Cilegon,city,36,36.72.02.1001
+36.73,Kota Serang,city,36,36.73.01.1001
+36.74,Kota Tangerang Selatan,city,36,36.74.01.1001
+51.01,Kabupaten Jembrana,city,51,51.01.01.1006
+51.02,Kabupaten Tabanan,city,51,51.02.05.2001
+51.03,Kabupaten Badung,city,51,51.03.01.1001
+51.04,Kabupaten Gianyar,city,51,51.04.03.1006
+51.05,Kabupaten Klungkung,city,51,51.05.01.2001
+51.06,Kabupaten Bangli,city,51,51.06.02.1003
+51.07,Kabupaten Karangasem,city,51,51.07.01.2001
+51.08,Kabupaten Buleleng,city,51,51.08.01.2001
+51.71,Kota Denpasar,city,51,51.71.01.1001
+52.01,Kabupaten Lombok Barat,city,52,52.01.01.1001
+52.02,Kabupaten Lombok Tengah,city,52,52.02.01.1001
+52.03,Kabupaten Lombok Timur,city,52,52.03.07.1002
+52.04,Kabupaten Sumbawa,city,52,52.04.08.1001
+52.05,Kabupaten Dompu,city,52,52.05.01.1001
+52.06,Kabupaten Bima,city,52,52.06.03.2001
+52.07,Kabupaten Sumbawa Barat,city,52,52.07.02.1004
+52.08,Kabupaten Lombok Utara,city,52,52.08.01.2001
+52.71,Kota Mataram,city,52,52.71.02.1001
+52.72,Kota Bima,city,52,52.72.01.1001
+53.01,Kabupaten Kupang,city,53,53.01.04.2003
+53.02,Kabupaten Timor Tengah Selatan,city,53,53.02.01.1001
+53.03,Kabupaten Timor Tengah Utara,city,53,53.03.05.1001
+53.04,Kabupaten Belu,city,53,53.04.12.1001
+53.05,Kabupaten Alor,city,53,53.05.01.1002
+53.06,Kabupaten Flores Timur,city,53,53.06.03.1004
+53.07,Kabupaten Sikka,city,53,53.07.01.2001
+53.08,Kabupaten Ende,city,53,53.08.03.2001
+53.09,Kabupaten Ngada,city,53,53.09.06.1013
+53.10,Kabupaten Manggarai,city,53,53.10.03.1005
+53.11,Kabupaten Sumba Timur,city,53,53.11.01.1001
+53.12,Kabupaten Sumba Barat,city,53,53.12.15.1001
+53.13,Kabupaten Lembata,city,53,53.13.05.1001
+53.14,Kabupaten Rote Ndao,city,53,53.14.01.2005
+53.15,Kabupaten Manggarai Barat,city,53,53.15.05.1025
+53.16,Kabupaten Nagekeo,city,53,53.16.01.1001
+53.17,Kabupaten Sumba Tengah,city,53,53.17.01.2001
+53.18,Kabupaten Sumba Barat Daya,city,53,53.18.09.1003
+53.19,Kabupaten Manggarai Timur,city,53,53.19.01.1020
+53.20,Kabupaten Sabu Raijua,city,53,53.20.01.1001
+53.21,Kabupaten Malaka,city,53,53.21.01.2001
+53.71,Kota Kupang,city,53,53.71.01.1001
+61.01,Kabupaten Sambas,city,61,61.01.01.2001
+61.02,Kabupaten Mempawah,city,61,61.02.01.1006
+61.03,Kabupaten Sanggau,city,61,61.03.01.1001
+61.04,Kabupaten Ketapang,city,61,61.04.01.2011
+61.05,Kabupaten Sintang,city,61,61.05.01.1001
+61.06,Kabupaten Kapuas Hulu,city,61,61.06.01.1001
+61.07,Kabupaten Bengkayang,city,61,61.07.04.1001
+61.08,Kabupaten Landak,city,61,61.08.01.2001
+61.09,Kabupaten Sekadau,city,61,61.09.01.2001
+61.10,Kabupaten Melawi,city,61,61.10.02.2001
+61.11,Kabupaten Kayong Utara,city,61,61.11.01.2001
+61.12,Kabupaten Kubu Raya,city,61,61.12.01.2001
+61.71,Kota Pontianak,city,61,61.71.05.1001
+61.72,Kota Singkawang,city,61,61.72.01.1001
+62.01,Kabupaten Kotawaringin Barat,city,62,62.01.01.1011
+62.02,Kabupaten Kotawaringin Timur,city,62,62.02.11.2001
+62.03,Kabupaten Kapuas,city,62,62.03.01.1006
+62.04,Kabupaten Barito Selatan,city,62,62.04.06.1008
+62.05,Kabupaten Barito Utara,city,62,62.05.01.1001
+62.06,Kabupaten Katingan,city,62,62.06.01.2001
+62.07,Kabupaten Seruyan,city,62,62.07.01.1001
+62.08,Kabupaten Sukamara,city,62,62.08.01.1003
+62.09,Kabupaten Lamandau,city,62,62.09.03.1005
+62.10,Kabupaten Gunung Mas,city,62,62.10.02.1001
+62.11,Kabupaten Pulang Pisau,city,62,62.11.05.1005
+62.12,Kabupaten Murung Raya,city,62,62.12.01.1012
+62.13,Kabupaten Barito Timur,city,62,62.13.01.1012
+62.71,Kota Palangkaraya,city,62,62.71.01.1001
+63.01,Kabupaten Tanah Laut,city,63,63.01.03.1003
+63.02,Kabupaten Kotabaru,city,63,63.02.01.2001
+63.03,Kabupaten Banjar,city,63,63.03.05.1001
+63.04,Kabupaten Barito Kuala,city,63,63.04.15.1001
+63.05,Kabupaten Tapin,city,63,63.05.01.1001
+63.06,Kabupaten Hulu Sungai Selatan,city,63,63.06.05.1001
+63.07,Kabupaten Hulu Sungai Tengah,city,63,63.07.06.1001
+63.08,Kabupaten Hulu Sungai Utara,city,63,63.08.04.2001
+63.09,Kabupaten Tabalong,city,63,63.09.04.1002
+63.10,Kabupaten Tanah Bumbu,city,63,63.10.01.1007
+63.11,Kabupaten Balangan,city,63,63.11.06.1023
+63.71,Kota Banjarmasin,city,63,63.71.01.1001
+63.72,Kota Banjarbaru,city,63,63.72.04.1001
+64.01,Kabupaten Paser,city,64,64.01.01.2009
+64.02,Kabupaten Kutai Kartanegara,city,64,64.02.06.1001
+64.03,Kabupaten Berau,city,64,64.03.05.1004
+64.07,Kabupaten Kutai Barat,city,64,64.07.07.2019
+64.08,Kabupaten Kutai Timur,city,64,64.08.04.1010
+64.09,Kabupaten Penajam Paser Utara,city,64,64.09.01.1011
+64.11,Kabupaten Mahakam Ulu,city,64,64.11.01.2006
+64.71,Kota Balikpapan,city,64,64.71.06.1001
+64.72,Kota Samarinda,city,64,64.72.09.1001
+64.74,Kota Bontang,city,64,64.74.01.1001
+65.01,Kabupaten Bulungan,city,65,65.01.05.1001
+65.02,Kabupaten Malinau,city,65,65.02.02.2002
+65.03,Kabupaten Nunukan,city,65,65.03.02.1001
+65.04,Kabupaten Tana Tidung,city,65,65.04.01.2001
+65.71,Kota Tarakan,city,65,65.71.01.1001
+71.01,Kabupaten Bolaang Mongondow,city,71,71.01.12.2005
+71.02,Kabupaten Minahasa,city,71,71.02.01.1007
+71.03,Kabupaten Kepulauan Sangihe,city,71,71.03.17.1006
+71.04,Kabupaten Kepulauan Talaud,city,71,71.04.07.1001
+71.05,Kabupaten Minahasa Selatan,city,71,71.05.10.1004
+71.06,Kabupaten Minahasa Utara,city,71,71.06.03.1005
+71.07,Kabupaten Minahasa Tenggara,city,71,71.07.01.1004
+71.08,Kabupaten Bolaang Mongondow Utara,city,71,71.08.05.2002
+71.09,Kabupaten Kep. Siau Tagulandang Biaro,city,71,71.09.01.1009
+71.10,Kabupaten Bolaang Mongondow Timur,city,71,71.10.01.2003
+71.11,Kabupaten Bolaang Mongondow Selatan,city,71,71.11.01.2007
+71.71,Kota Manado,city,71,71.71.01.1001
+71.72,Kota Bitung,city,71,71.72.01.1001
+71.73,Kota Tomohon,city,71,71.73.01.1001
+71.74,Kota Kotamobagu,city,71,71.74.04.1005
+72.01,Kabupaten Banggai,city,72,72.01.04.1009
+72.02,Kabupaten Poso,city,72,72.02.01.1001
+72.03,Kabupaten Donggala,city,72,72.03.08.1020
+72.04,Kabupaten Toli-Toli,city,72,72.04.09.2005
+72.05,Kabupaten Buol,city,72,72.05.06.1001
+72.06,Kabupaten Morowali,city,72,72.06.05.1014
+72.07,Kabupaten Banggai Kepulauan,city,72,72.07.04.1015
+72.08,Kabupaten Parigi Moutong,city,72,72.08.01.1017
+72.09,Kabupaten Tojo Una Una,city,72,72.09.05.1004
+72.10,Kabupaten Sigi,city,72,72.10.01.2001
+72.11,Kabupaten Banggai Laut,city,72,72.11.01.1005
+72.12,Kabupaten Morowali Utara,city,72,72.12.01.1001
+72.71,Kota Palu,city,72,72.71.01.1004
+73.01,Kabupaten Kepulauan Selayar,city,73,73.01.01.1002
+73.02,Kabupaten Bulukumba,city,73,73.02.01.1001
+73.03,Kabupaten Bantaeng,city,73,73.03.02.1001
+73.04,Kabupaten Jeneponto,city,73,73.04.02.2008
+73.05,Kabupaten Takalar,city,73,73.05.07.1001
+73.06,Kabupaten Gowa,city,73,73.06.08.1001
+73.07,Kabupaten Sinjai,city,73,73.07.05.1003
+73.08,Kabupaten Bone,city,73,73.08.21.1003
+73.09,Kabupaten Maros,city,73,73.09.14.1004
+73.10,Kabupaten Pangkajene dan Kepulauan,city,73,73.10.04.1001
+73.11,Kabupaten Barru,city,73,73.11.03.1001
+73.12,Kabupaten Soppeng,city,73,73.12.01.1001
+73.13,Kabupaten Wajo,city,73,73.13.01.1001
+73.14,Kabupaten Sidenreng Rappang,city,73,73.14.01.1001
+73.15,Kabupaten Pinrang,city,73,73.15.01.1001
+73.16,Kabupaten Enrekang,city,73,73.16.02.1001
+73.17,Kabupaten Luwu,city,73,73.17.07.2006
+73.18,Kabupaten Tana Toraja,city,73,73.18.05.1003
+73.22,Kabupaten Luwu Utara,city,73,73.22.03.2012
+73.24,Kabupaten Luwu Timur,city,73,73.24.04.1003
+73.26,Kabupaten Toraja Utara,city,73,73.26.01.1002
+73.71,Kota Makassar,city,73,73.71.03.1001
+73.72,Kota Parepare,city,73,73.72.01.1004
+73.73,Kota Palopo,city,73,73.73.01.1001
+74.01,Kabupaten Kolaka,city,74,74.01.04.1001
+74.02,Kabupaten Konawe,city,74,74.02.02.1013
+74.03,Kabupaten Muna,city,74,74.03.06.1004
+74.04,Kabupaten Buton,city,74,74.04.11.1027
+74.05,Kabupaten Konawe Selatan,city,74,74.05.01.1001
+74.06,Kabupaten Bombana,city,74,74.06.04.1002
+74.07,Kabupaten Wakatobi,city,74,74.07.01.1002
+74.08,Kabupaten Kolaka Utara,city,74,74.08.01.1001
+74.09,Kabupaten Konawe Utara,city,74,74.09.01.1005
+74.10,Kabupaten Buton Utara,city,74,74.10.03.1006
+74.11,Kabupaten Kolaka Timur,city,74,74.11.01.2011
+74.12,Kabupaten Konawe Kepulauan,city,74,74.12.01.1001
+74.13,Kabupaten Muna Barat,city,74,74.13.02.2005
+74.14,Kabupaten Buton Tengah,city,74,74.14.01.1007
+74.15,Kabupaten Buton Selatan,city,74,74.15.01.1002
+74.71,Kota Kendari,city,74,74.71.02.1009
+74.72,Kota Bau Bau,city,74,74.72.01.1007
+75.01,Kabupaten Gorontalo,city,75,75.01.01.1001
+75.02,Kabupaten Boalemo,city,75,75.02.04.2001
+75.03,Kabupaten Bone Bolango,city,75,75.03.03.2011
+75.04,Kabupaten Pohuwato,city,75,75.04.12.2003
+75.05,Kabupaten Gorontalo Utara,city,75,75.05.02.2001
+75.71,Kota Gorontalo,city,75,75.71.01.1001
+76.01,Kabupaten Pasangkayu,city,76,76.01.02.1001
+76.02,Kabupaten Mamuju,city,76,76.02.01.1002
+76.03,Kabupaten Mamasa,city,76,76.03.03.1001
+76.04,Kabupaten Polewali Mandar,city,76,76.04.04.1001
+76.05,Kabupaten Majene,city,76,76.05.01.1001
+76.06,Kabupaten Mamuju Tengah,city,76,76.06.01.2003
+81.01,Kabupaten Maluku Tengah,city,81,81.01.17.1001
+81.02,Kabupaten Maluku Tenggara,city,81,81.02.01.2014
+81.03,Kabupaten Kepulauan Tanimbar,city,81,81.03.01.1001
+81.04,Kabupaten Buru,city,81,81.04.01.2001
+81.05,Kabupaten Seram Bagian Timur,city,81,81.05.01.2003
+81.06,Kabupaten Seram Bagian Barat,city,81,81.06.02.2003
+81.07,Kabupaten Kepulauan Aru,city,81,81.07.01.1012
+81.08,Kabupaten Maluku Barat Daya,city,81,81.08.01.1001
+81.09,Kabupaten Buru Selatan,city,81,81.09.01.2001
+81.71,Kota Ambon,city,81,81.71.04.1008
+81.72,Kota Tual,city,81,81.72.02.2001
+82.01,Kabupaten Halmahera Barat,city,82,82.01.01.2001
+82.02,Kabupaten Halmahera Tengah,city,82,82.02.01.2004
+82.03,Kabupaten Halmahera Utara,city,82,82.03.05.2004
+82.04,Kabupaten Halmahera Selatan,city,82,82.04.08.2001
+82.05,Kabupaten Kepulauan Sula,city,82,82.05.02.2001
+82.06,Kabupaten Halmahera Timur,city,82,82.06.02.2001
+82.07,Kabupaten Pulau Morotai,city,82,82.07.01.2002
+82.08,Kabupaten Pulau Taliabu,city,82,82.08.01.2001
+82.71,Kota Ternate,city,82,82.71.01.1001
+82.72,Kota Tidore Kepulauan,city,82,82.72.01.1001
+91.03,Kabupaten Jayapura,city,91,91.03.01.1001
+91.05,Kabupaten Kepulauan Yapen,city,91,91.05.01.1005
+91.06,Kabupaten Biak Numfor,city,91,91.06.01.1001
+91.10,Kabupaten Sarmi,city,91,91.10.01.1002
+91.11,Kabupaten Keerom,city,91,91.11.01.2001
+91.15,Kabupaten Waropen,city,91,91.15.11.2001
+91.19,Kabupaten Supiori,city,91,91.19.01.2003
+91.20,Kabupaten Mamberamo Raya,city,91,91.20.01.2001
+91.71,Kota Jayapura,city,91,91.71.01.1001
+92.02,Kabupaten Manokwari,city,92,92.02.12.1001
+92.03,Kabupaten Fak Fak,city,92,92.03.01.1001
+92.06,Kabupaten Teluk Bintuni,city,92,92.06.01.1001
+92.07,Kabupaten Teluk Wondama,city,92,92.07.08.2001
+92.08,Kabupaten Kaimana,city,92,92.08.01.1001
+92.11,Kabupaten Manokwari Selatan,city,92,92.11.01.2001
+92.12,Kabupaten Pegunungan Arfak,city,92,92.12.01.2001
+93.01,Kabupaten Merauke,city,93,93.01.01.1002
+93.02,Kabupaten Boven Digoel,city,93,93.02.01.2001
+93.03,Kabupaten Mappi,city,93,93.03.01.1013
+93.04,Kabupaten Asmat,city,93,93.04.01.2001
+94.01,Kabupaten Nabire,city,94,94.01.01.1001
+94.02,Kabupaten Puncak Jaya,city,94,94.02.01.1010
+94.03,Kabupaten Paniai,city,94,94.03.01.1001
+94.04,Kabupaten Mimika,city,94,94.04.01.1001
+94.05,Kabupaten Puncak,city,94,94.05.01.2001
+94.06,Kabupaten Dogiyai,city,94,94.06.10.2002
+94.07,Kabupaten Intan Jaya,city,94,94.07.01.2001
+94.08,Kabupaten Deiyai,city,94,94.08.01.2001
+95.01,Kabupaten Jayawijaya,city,95,95.01.01.1001
+95.02,Kabupaten Pegunungan Bintang,city,95,95.02.01.2001
+95.03,Kabupaten Yahukimo,city,95,95.03.51.2001
+95.04,Kabupaten Tolikara,city,95,95.04.01.1001
+95.05,Kabupaten Mamberamo Tengah,city,95,95.05.01.2001
+95.06,Kabupaten Yalimo,city,95,95.06.01.2001
+95.07,Kabupaten Lanny Jaya,city,95,95.07.01.1001
+95.08,Kabupaten Nduga,city,95,95.08.01.2001
+96.01,Kabupaten Sorong,city,96,96.01.05.1001
+96.04,Kabupaten Tambrauw,city,96,96.04.01.2004
+96.05,Kabupaten Maybrat,city,96,96.05.01.2001
+96.71,Kota Sorong,city,96,96.71.01.1001
