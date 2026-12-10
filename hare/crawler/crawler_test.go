@@ -1,0 +1,116 @@
+package crawler
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"go.bfi.io/bfitech/hare/source"
+	"go.bfi.io/bfitech/hare/store"
+)
+
+const seedCSV = `code,name,level,parent,adm4
+31,DKI Jakarta,province,,
+31.71,Jakarta Pusat,city,31,31.71.01.1001
+31.73,Jakarta Barat,city,31,31.73.01.1001
+`
+
+const respJSON = `{"lokasi":{"adm4":"31.71.01.1001"},
+"data":[{"cuaca":[[
+{"utc_datetime":"2026-12-10 06:00:00","t":30,"hu":70,
+ "ws":36,"tp":0.5,"weather_desc":"Hujan"},
+{"utc_datetime":"2026-12-10 09:00:00","t":28,"hu":80,
+ "ws":18,"tp":0,"weather_desc":"Berawan"}
+]]}]}`
+
+type fakeRegions struct {
+	got []store.Region
+}
+
+func (f *fakeRegions) UpsertRegion(
+	_ context.Context, r store.Region,
+) (int, error) {
+	f.got = append(f.got, r)
+	return len(f.got), nil
+}
+
+type fakeSource map[string]string
+
+func (f fakeSource) Fetch(
+	_ context.Context, adm4 string,
+) (*source.BMKGResponse, error) {
+	body, ok := f[adm4]
+	if !ok {
+		return nil, source.ErrNotFound
+	}
+	return source.ParseBMKG(strings.NewReader(body))
+}
+
+type fakeSaver struct {
+	got []store.Observation
+}
+
+func (f *fakeSaver) SaveObservation(
+	_ context.Context, o store.Observation,
+) error {
+	f.got = append(f.got, o)
+	return nil
+}
+
+// TestSeed tests CSV loading and parent linking.
+func TestSeed(t *testing.T) {
+	rows, err := LoadSeed(strings.NewReader(seedCSV))
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+	assert.Equal(t, "31.71.01.1001", rows[1].ADM4)
+
+	f := &fakeRegions{}
+	cities, err := Seed(context.Background(), f, rows)
+	require.NoError(t, err)
+	require.Len(t, cities, 2)
+
+	// province is stored first (ID 1); cities point to it
+	assert.Equal(t, store.LevelProvince, f.got[0].Level)
+	require.NotNil(t, f.got[1].ParentID)
+	assert.Equal(t, 1, *f.got[1].ParentID)
+	assert.Equal(t, 2, cities[0].RegionID)
+
+	rows[1].Parent = "99"
+	_, err = Seed(context.Background(), &fakeRegions{}, rows)
+	assert.Error(t, err)
+}
+
+// TestRun tests slot choice, unit conversion, and error handling.
+func TestRun(t *testing.T) {
+	saver := &fakeSaver{}
+	c := &Crawler{
+		Source: fakeSource{"31.71.01.1001": respJSON},
+		Store:  saver,
+		Cities: []City{
+			{RegionID: 7, Code: "31.71", ADM4: "31.71.01.1001"},
+			{RegionID: 8, Code: "31.73", ADM4: "31.73.01.1001"},
+		},
+		Now: func() time.Time {
+			return time.Date(2026, 12, 10, 8, 0, 0, 0, time.UTC)
+		},
+	}
+
+	err := c.Run(context.Background())
+
+	// second city is unknown to the fake source
+	assert.ErrorIs(t, err, source.ErrNotFound)
+	assert.Contains(t, err.Error(), "31.73")
+
+	// first city still saved, with the slot nearest to 08:00 (09:00)
+	require.Len(t, saver.got, 1)
+	o := saver.got[0]
+	assert.Equal(t, 7, o.RegionID)
+	assert.Equal(t, "bmkg", o.Source)
+	assert.Equal(t, "Berawan", o.Condition)
+	assert.InDelta(t, 5.0, *o.WindMS, 0.001)
+	assert.Equal(t, 9, o.ObservedAt.Hour())
+}

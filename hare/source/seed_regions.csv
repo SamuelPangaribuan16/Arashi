@@ -1,0 +1,12 @@
+code,name,level,parent,adm4
+31,DKI Jakarta,province,,
+32,Jawa Barat,province,,
+35,Jawa Timur,province,,
+31.71,Jakarta Pusat,city,31,31.71.01.1001
+31.73,Jakarta Barat,city,31,31.73.01.1001
+31.74,Jakarta Selatan,city,31,31.74.01.1001
+32.73,Kota Bandung,city,32,32.73.01.1001
+32.71,Kota Bogor,city,32,32.71.01.1001
+35.78,Kota Surabaya,city,35,35.78.01.1001
+35.73,Kota Malang,city,35,35.73.01.1001
+35.71,Kota Kediri,city,35,35.71.01.1001
