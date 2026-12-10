@@ -1,0 +1,160 @@
+// Package api serves weather data to the frontend over REST.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"go.bfi.io/bfitech/hare/store"
+)
+
+// Attribution is required by BMKG wherever its data is shown.
+const Attribution = "Sumber data: BMKG " +
+	"(Badan Meteorologi, Klimatologi, dan Geofisika)"
+
+// Reader is the part of store.Store that the API needs.
+type Reader interface {
+	ProvinceLatest(
+		ctx context.Context, since time.Time,
+	) ([]store.Aggregate, error)
+	CitiesLatest(
+		ctx context.Context, province string, since time.Time,
+	) ([]store.Latest, error)
+}
+
+// Server serves the REST API.
+type Server struct {
+	Store  Reader
+	MaxAge time.Duration // ignore readings older than this
+	Origin string        // allowed CORS origin; empty disables
+	Now    func() time.Time
+}
+
+// New returns a Server with development defaults.
+func New(st Reader) *Server {
+	return &Server{
+		Store:  st,
+		MaxAge: 6 * time.Hour,
+		Origin: "http://localhost:5173",
+	}
+}
+
+// Weather holds the measurements; null when unknown.
+type Weather struct {
+	TempC    *float64 `json:"temp_c"`
+	Humidity *float64 `json:"humidity"`
+	WindMS   *float64 `json:"wind_ms"`
+	RainMM   *float64 `json:"rain_mm"`
+}
+
+// ProvinceItem is one province on the national map.
+type ProvinceItem struct {
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	Cities     int       `json:"cities"`
+	ObservedAt time.Time `json:"observed_at"`
+	Weather
+}
+
+// CityItem is one city inside a province.
+type CityItem struct {
+	Code       string    `json:"code"`
+	Name       string    `json:"name"`
+	Condition  string    `json:"condition"`
+	ObservedAt time.Time `json:"observed_at"`
+	Weather
+}
+
+type envelope struct {
+	Attribution string `json:"attribution"`
+	Data        any    `json:"data"`
+}
+
+// Handler returns the routed handler.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /api/v1/provinces", s.provinces)
+	mux.HandleFunc(
+		"GET /api/v1/provinces/{code}/cities", s.cities)
+	return s.cors(mux)
+}
+
+func (s *Server) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			if s.Origin != "" {
+				w.Header().Set(
+					"Access-Control-Allow-Origin", s.Origin)
+			}
+			next.ServeHTTP(w, r)
+		})
+}
+
+// since is the oldest reading time that is still shown.
+func (s *Server) since() time.Time {
+	now := time.Now
+	if s.Now != nil {
+		now = s.Now
+	}
+	return now().Add(-s.MaxAge)
+}
+
+func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *Server) provinces(w http.ResponseWriter, r *http.Request) {
+	aggs, err := s.Store.ProvinceLatest(r.Context(), s.since())
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	items := make([]ProvinceItem, 0, len(aggs))
+	for _, a := range aggs {
+		items = append(items, ProvinceItem{
+			Code: a.Region.Code, Name: a.Region.Name,
+			Cities: a.Cities, ObservedAt: a.ObservedAt,
+			Weather: Weather{
+				a.TempC, a.Humidity, a.WindMS, a.RainMM},
+		})
+	}
+	writeJSON(w, http.StatusOK, envelope{Attribution, items})
+}
+
+func (s *Server) cities(w http.ResponseWriter, r *http.Request) {
+	ls, err := s.Store.CitiesLatest(
+		r.Context(), r.PathValue("code"), s.since())
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	items := make([]CityItem, 0, len(ls))
+	for _, l := range ls {
+		items = append(items, CityItem{
+			Code: l.Region.Code, Name: l.Region.Name,
+			Condition: l.Condition, ObservedAt: l.ObservedAt,
+			Weather: Weather{
+				l.TempC, l.Humidity, l.WindMS, l.RainMM},
+		})
+	}
+	writeJSON(w, http.StatusOK, envelope{Attribution, items})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Warn("api: write response", "err", err)
+	}
+}
+
+// fail logs the real error but tells the client nothing about it.
+func fail(w http.ResponseWriter, err error) {
+	slog.Error("api: request failed", "err", err)
+	writeJSON(w, http.StatusInternalServerError,
+		map[string]string{"error": "internal error"})
+}

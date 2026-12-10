@@ -7,11 +7,14 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"go.bfi.io/bfitech/hare"
+	"go.bfi.io/bfitech/hare/api"
 	"go.bfi.io/bfitech/hare/crawler"
 	"go.bfi.io/bfitech/hare/source"
 	"go.bfi.io/bfitech/hare/store"
@@ -23,6 +26,9 @@ func main() {
 		"PostgreSQL DSN. Defaults to $ARASHI_DSN.")
 	seed := flag.String("seed", "source/seed_regions.csv",
 		"Region seed CSV.")
+	listen := flag.String("listen", "",
+		"Serve the API on this address, e.g. 127.0.0.1:8080. "+
+			"Without it, crawl once.")
 	flag.Parse()
 
 	if *showVersion {
@@ -35,18 +41,36 @@ func main() {
 		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, *dsn, *seed); err != nil {
+	if err := run(ctx, *dsn, *seed, *listen); err != nil {
 		slog.Error("hare failed", "err", err)
 		os.Exit(1)
 	}
 }
 
-// run seeds regions and crawls BMKG once.
-func run(ctx context.Context, dsn, seedPath string) error {
+// run opens the store, then either serves the API or crawls once.
+func run(ctx context.Context, dsn, seedPath, listen string) error {
 	if dsn == "" {
 		return errors.New("no DSN: set -dsn or $ARASHI_DSN")
 	}
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	if err := st.Migrate(ctx); err != nil {
+		return err
+	}
 
+	if listen != "" {
+		return serve(ctx, st, listen)
+	}
+	return crawl(ctx, st, seedPath)
+}
+
+// crawl seeds regions and crawls BMKG once.
+func crawl(
+	ctx context.Context, st *store.Store, seedPath string,
+) error {
 	f, err := os.Open(seedPath)
 	if err != nil {
 		return err
@@ -54,15 +78,6 @@ func run(ctx context.Context, dsn, seedPath string) error {
 	defer f.Close()
 	rows, err := crawler.LoadSeed(f)
 	if err != nil {
-		return err
-	}
-
-	st, err := store.Open(ctx, dsn)
-	if err != nil {
-		return err
-	}
-	defer st.Close()
-	if err := st.Migrate(ctx); err != nil {
 		return err
 	}
 
@@ -81,4 +96,28 @@ func run(ctx context.Context, dsn, seedPath string) error {
 	err = c.Run(ctx)
 	slog.Info("crawl done")
 	return err
+}
+
+// serve runs the REST API until ctx is cancelled.
+func serve(
+	ctx context.Context, st *store.Store, addr string,
+) error {
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           api.New(st).Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	errc := make(chan error, 1)
+	go func() { errc <- srv.ListenAndServe() }()
+	slog.Info("serving", "addr", addr)
+
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+	}
+	grace, cancel := context.WithTimeout(
+		context.Background(), 5*time.Second)
+	defer cancel()
+	return srv.Shutdown(grace)
 }
