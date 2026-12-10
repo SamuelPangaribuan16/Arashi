@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"go.bfi.io/yourorg/hare"
+	"go.bfi.io/bfitech/hare"
 )
 
 func main() {

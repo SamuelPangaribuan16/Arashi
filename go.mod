@@ -1,4 +1,4 @@
-module go.bfi.io/yourorg/hare
+module go.bfi.io/bfitech/hare
 
 go 1.13
 

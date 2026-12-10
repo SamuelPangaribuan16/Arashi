@@ -16,7 +16,7 @@ ANDROID_JNI := ${ANDROID_JNI}
 ########################################################################
 
 # package name
-PKGNAME := go.bfi.io/yourorg/hare
+PKGNAME := go.bfi.io/bfitech/hare
 
 # latest known version
 VTAG ?= devel
