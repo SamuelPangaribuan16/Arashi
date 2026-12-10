@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest';
+import { fmt, wib } from '../src/format';
+
+describe('fmt', () => {
+	it('shows one decimal and the unit', () => {
+		expect(fmt(30.333, '°C')).toBe('30.3 °C');
+		expect(fmt(0, 'mm')).toBe('0.0 mm');
+	});
+
+	it('shows a dash when unknown', () => {
+		expect(fmt(null, '°C')).toBe('–');
+	});
+});
+
+describe('wib', () => {
+	it('labels Jakarta time', () => {
+		const s = wib('2026-12-10T07:00:00Z');
+		expect(s).toContain('WIB');
+		expect(s).toContain('2026');
+	});
+
+	it('survives garbage', () => {
+		expect(wib('nope')).toBe('–');
+	});
+});

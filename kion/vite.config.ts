@@ -3,10 +3,11 @@
 import { defineConfig, mergeConfig } from 'vite';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 // vite
 const viteConfig = defineConfig({
-	plugins: [react()],
+	plugins: [react(), tailwindcss()],
 });
 
 // vitest

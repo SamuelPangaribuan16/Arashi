@@ -5,6 +5,10 @@
 *.yml
 *.yaml
 *.json
+# project manifests must be tracked
+!package.json
+!package-lock.json
+!tsconfig*.json
 
 # Logs
 logs
