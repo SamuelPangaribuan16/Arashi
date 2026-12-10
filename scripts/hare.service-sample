@@ -1,0 +1,16 @@
+
+[Unit]
+Description=hare service
+After=network.target
+StartLimitIntervalSec=10
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=30
+User=root
+ExecStart=/usr/bin/hare
+
+[Install]
+WantedBy=multi-user.target
+
