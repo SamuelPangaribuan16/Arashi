@@ -124,3 +124,21 @@ func TestMethodNotAllowed(t *testing.T) {
 	rec := do(fakeReader{}, http.MethodPost, "/api/v1/provinces")
 	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
 }
+
+// TestRoundingAndUTC tests float noise removal and UTC output.
+func TestRoundingAndUTC(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	t0 := time.Date(2026, 12, 10, 14, 0, 0, 0, wib)
+	f := fakeReader{provs: []store.Aggregate{{
+		Region: store.Region{Code: "31", Name: "DKI Jakarta"},
+		Cities: 3, ObservedAt: t0,
+		TempC:  f64(30.333333333333332),
+		WindMS: f64(1.2999999523162842),
+	}}}
+
+	rec := do(f, http.MethodGet, "/api/v1/provinces")
+	assert.Contains(t, rec.Body.String(), `"temp_c":30.3,`)
+	assert.Contains(t, rec.Body.String(), `"wind_ms":1.3,`)
+	assert.Contains(t, rec.Body.String(),
+		`"observed_at":"2026-12-10T07:00:00Z"`)
+}

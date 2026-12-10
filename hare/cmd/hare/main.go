@@ -29,6 +29,9 @@ func main() {
 	listen := flag.String("listen", "",
 		"Serve the API on this address, e.g. 127.0.0.1:8080. "+
 			"Without it, crawl once.")
+	every := flag.Duration("every", 0,
+		"Crawl repeatedly at this interval, e.g. 6h. "+
+			"Zero crawls once.")
 	flag.Parse()
 
 	if *showVersion {
@@ -41,14 +44,17 @@ func main() {
 		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, *dsn, *seed, *listen); err != nil {
+	if err := run(ctx, *dsn, *seed, *listen, *every); err != nil {
 		slog.Error("hare failed", "err", err)
 		os.Exit(1)
 	}
 }
 
 // run opens the store, then either serves the API or crawls once.
-func run(ctx context.Context, dsn, seedPath, listen string) error {
+func run(
+	ctx context.Context, dsn, seedPath, listen string,
+	every time.Duration,
+) error {
 	if dsn == "" {
 		return errors.New("no DSN: set -dsn or $ARASHI_DSN")
 	}
@@ -61,15 +67,24 @@ func run(ctx context.Context, dsn, seedPath, listen string) error {
 		return err
 	}
 
-	if listen != "" {
-		return serve(ctx, st, listen)
+	if listen == "" {
+		return crawl(ctx, st, seedPath, every)
 	}
-	return crawl(ctx, st, seedPath)
+	if every > 0 {
+		go func() {
+			err := crawl(ctx, st, seedPath, every)
+			if err != nil {
+				slog.Error("crawler stopped", "err", err)
+			}
+		}()
+	}
+	return serve(ctx, st, listen)
 }
 
-// crawl seeds regions and crawls BMKG once.
+// crawl seeds regions and crawls BMKG, once or every interval.
 func crawl(
 	ctx context.Context, st *store.Store, seedPath string,
+	every time.Duration,
 ) error {
 	f, err := os.Open(seedPath)
 	if err != nil {
@@ -92,10 +107,19 @@ func crawl(
 		Store:  st,
 		Cities: cities,
 	}
-	slog.Info("crawl start")
-	err = c.Run(ctx)
-	slog.Info("crawl done")
-	return err
+	for {
+		slog.Info("crawl start")
+		err := c.Run(ctx)
+		slog.Info("crawl done")
+		if every <= 0 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(every):
+		}
+	}
 }
 
 // serve runs the REST API until ctx is cancelled.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 
@@ -68,6 +69,20 @@ type CityItem struct {
 	Weather
 }
 
+// round1 rounds to one decimal. The database stores REAL, which
+// otherwise leaks float noise such as 1.2999999523.
+func round1(v *float64) *float64 {
+	if v == nil {
+		return nil
+	}
+	r := math.Round(*v*10) / 10
+	return &r
+}
+
+func weather(t, h, w, r *float64) Weather {
+	return Weather{round1(t), round1(h), round1(w), round1(r)}
+}
+
 type envelope struct {
 	Attribution string `json:"attribution"`
 	Data        any    `json:"data"`
@@ -117,9 +132,9 @@ func (s *Server) provinces(w http.ResponseWriter, r *http.Request) {
 	for _, a := range aggs {
 		items = append(items, ProvinceItem{
 			Code: a.Region.Code, Name: a.Region.Name,
-			Cities: a.Cities, ObservedAt: a.ObservedAt,
-			Weather: Weather{
-				a.TempC, a.Humidity, a.WindMS, a.RainMM},
+			Cities: a.Cities, ObservedAt: a.ObservedAt.UTC(),
+			Weather: weather(
+				a.TempC, a.Humidity, a.WindMS, a.RainMM),
 		})
 	}
 	writeJSON(w, http.StatusOK, envelope{Attribution, items})
@@ -136,9 +151,9 @@ func (s *Server) cities(w http.ResponseWriter, r *http.Request) {
 	for _, l := range ls {
 		items = append(items, CityItem{
 			Code: l.Region.Code, Name: l.Region.Name,
-			Condition: l.Condition, ObservedAt: l.ObservedAt,
-			Weather: Weather{
-				l.TempC, l.Humidity, l.WindMS, l.RainMM},
+			Condition: l.Condition, ObservedAt: l.ObservedAt.UTC(),
+			Weather: weather(
+				l.TempC, l.Humidity, l.WindMS, l.RainMM),
 		})
 	}
 	writeJSON(w, http.StatusOK, envelope{Attribution, items})

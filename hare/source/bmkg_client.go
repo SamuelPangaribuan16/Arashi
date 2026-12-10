@@ -15,6 +15,9 @@ import (
 const DefaultBMKGURL = "https://api.bmkg.go.id" +
 	"/publik/prakiraan-cuaca"
 
+// UserAgent identifies this crawler to BMKG.
+const UserAgent = "arashi/0.1"
+
 // ErrNotFound means BMKG has no forecast for the region code.
 var ErrNotFound = errors.New("bmkg: region not found")
 
@@ -28,12 +31,13 @@ type BMKGClient struct {
 	last time.Time
 }
 
-// NewBMKGClient returns a client limited to one request per second.
+// NewBMKGClient returns a client limited to 50 requests per minute;
+// BMKG allows 60 per minute per IP.
 func NewBMKGClient() *BMKGClient {
 	return &BMKGClient{
 		BaseURL:  DefaultBMKGURL,
 		HTTP:     &http.Client{Timeout: 20 * time.Second},
-		Interval: time.Second,
+		Interval: 1200 * time.Millisecond,
 	}
 }
 
@@ -69,6 +73,7 @@ func (c *BMKGClient) Fetch(
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("User-Agent", UserAgent)
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("bmkg: %w", err)
