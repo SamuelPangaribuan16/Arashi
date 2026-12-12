@@ -91,7 +91,7 @@ Catatan penting:
 
 Semua data cuaca hanya bisa dibaca setelah login.
 
-- Pengguna mendaftar sendiri di halaman `/masuk` (username 3-32
+- Pengguna mendaftar sendiri di halaman `/daftar` (username 3-32
   karakter huruf kecil/angka/`.`/`_`/`-`, password 8-72 karakter).
 - Password disimpan sebagai hash **bcrypt**, tidak pernah sebagai teks.
 - Login membuat **sesi** selama 7 hari. Browser menerimanya sebagai
@@ -112,9 +112,8 @@ batas per IP dihitung per alamat proxy.
 
 ## Keterbatasan yang diketahui
 
-- Angka kota = angka satu desa wakil. Beberapa wakil masih berupa
-  pilihan sementara (Surabaya, Malang, Kediri memakai kecamatan
-  pertama).
+- Angka kota = angka satu desa wakil. Sebagian wakil dipilih otomatis
+  dan belum tentu berada di pusat kota atau ibu kota kabupaten.
 - Rata-rata provinsi belum berbobot.
 - Belum ada penanda "terakhir diambil" di tampilan.
 - Belum ada sumber lain (NASA, OpenWeather); rencananya untuk

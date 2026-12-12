@@ -32,6 +32,17 @@ UA = "arashi-seed/0.1"
 URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4="
 MAXTRY = 6
 
+# Cities where the automatic pick lands far from the seat of government,
+# either because the capital's village is called e.g. "Pasar X" or
+# because the city name matches no single kecamatan.
+OVERRIDES = {
+    "12.20": "12.20.04.1001",  # Pasar Gunung Tua
+    "12.21": "12.21.07.1001",  # Pasar Sibuhuan
+    "35.71": "35.71.02.1016",  # Pocanan, Kec. Kota
+    "35.73": "35.73.02.1004",  # Kiduldalem, Kec. Klojen
+    "35.78": "35.78.07.1004",  # Ketabang, Kec. Genteng
+}
+
 ROW = re.compile(r"\('([0-9.]+)','((?:[^'\\]|\\.|'')*)'\)")
 CAP = re.compile(
     r"\('(\d{2}\.\d{2})',\s*'(?:[^'\\]|\\.|'')*',"
@@ -94,6 +105,9 @@ class Regions:
             oth = [d for d in desas if d not in kel]
             how = "ibukota" if kec in exact + part else "fallback"
             out += [(d, how) for d in kel + oth if d not in vill]
+        if city in OVERRIDES:
+            pick = OVERRIDES[city]
+            out = [(pick, "manual")] + [c for c in out if c[0] != pick]
         return out
 
 
@@ -136,7 +150,8 @@ def main():
     cities = reg.codes(2)
     print(f"cities: {len(cities)}, cached: {len(cache)}", flush=True)
     for i, city in enumerate(cities, 1):
-        if city in cache:
+        pick = OVERRIDES.get(city)
+        if city in cache and pick in (None, cache[city]["adm4"]):
             continue
         res = {"city": city, "adm4": None, "how": None, "tries": 0}
         for adm4, how in reg.candidates(city)[:MAXTRY]:

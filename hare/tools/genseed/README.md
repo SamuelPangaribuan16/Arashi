@@ -14,10 +14,13 @@ yang sudah dicek ke API BMKG.
 ## Cara memilih desa wakil
 
 1. Kecamatan atau kelurahan yang namanya cocok dengan ibu kota.
-2. Kalau tidak ada, kecamatan pertama (`fallback`). Untuk beberapa kota
-   besar (misalnya Surabaya, Malang) ini bukan pusat kota.
+2. Kalau tidak ada, kecamatan pertama (`fallback`). Pilihan ini bisa
+   jauh dari pusat kota.
 3. Dalam kecamatan, kelurahan (kode `1xxx`) didahulukan atas desa.
-4. Setiap pilihan dicek ke BMKG: harus HTTP 200 dan `adm2` sama dengan
+4. Beberapa kota diganti manual lewat `OVERRIDES` di skrip, karena
+   pilihan otomatisnya jauh dari pusat pemerintahan (Padang Lawas,
+   Padang Lawas Utara, Kota Kediri, Kota Malang, Surabaya).
+5. Setiap pilihan dicek ke BMKG: harus HTTP 200 dan `adm2` sama dengan
    kode kota. Maksimal 6 kandidat dicoba.
 
 ## Menjalankan
