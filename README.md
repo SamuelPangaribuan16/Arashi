@@ -39,7 +39,8 @@ BMKG  ->  hare (crawler)  ->  PostgreSQL  ->  hare (API)  ->  kion (peta)
 - Maka tiap kota/kabupaten diwakili **satu desa/kelurahan** (daftarnya
   di `hare/source/seed_regions.csv`, dibuat oleh `hare/tools/genseed`).
   Angka sebuah kota adalah angka desa wakilnya, bukan rata-rata seluruh
-  kota.
+  kota. Nama desa/kelurahan dan kecamatannya disimpan bersama tiap data
+  cuaca dan ditampilkan di daftar kota.
 - Kode wilayah mengikuti Kemendagri (Kepmendagri 2025: 38 provinsi,
   514 kab/kota). 512 kota tercakup; dua kabupaten di Papua Barat Daya
   (Sorong Selatan, Raja Ampat) belum karena tidak ada desa wakil yang

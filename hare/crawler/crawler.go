@@ -182,5 +182,7 @@ func (c *Crawler) one(ctx context.Context, city City) error {
 		WindMS:     e.WindMS(),
 		RainMM:     e.RainMM,
 		Condition:  e.Desc,
+		Village:    resp.Location.Village,
+		District:   resp.Location.District,
 	})
 }

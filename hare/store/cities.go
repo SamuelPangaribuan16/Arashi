@@ -16,7 +16,9 @@ func (s *Store) CitiesLatest(
                         c.id, c.code, c.name, c.level, c.parent_id,
                         c.lat, c.lon, s.name, o.observed_at,
                         o.temp_c, o.humidity, o.wind_ms, o.rain_mm,
-                        COALESCE(o.condition, '')
+                        COALESCE(o.condition, ''),
+                        COALESCE(o.village, ''),
+                        COALESCE(o.district, '')
                 FROM observations o
                 JOIN regions c ON c.id = o.region_id
                 JOIN regions p ON p.id = c.parent_id
@@ -39,7 +41,7 @@ func (s *Store) CitiesLatest(
 			&l.Region.Lat, &l.Region.Lon,
 			&l.Source, &l.ObservedAt,
 			&l.TempC, &l.Humidity, &l.WindMS, &l.RainMM,
-			&l.Condition,
+			&l.Condition, &l.Village, &l.District,
 		); err != nil {
 			return nil, err
 		}

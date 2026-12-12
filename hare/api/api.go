@@ -73,6 +73,8 @@ type CityItem struct {
 	Code       string    `json:"code"`
 	Name       string    `json:"name"`
 	Condition  string    `json:"condition"`
+	Village    string    `json:"village"`  // BMKG forecast point
+	District   string    `json:"district"` // its kecamatan
 	ObservedAt time.Time `json:"observed_at"`
 	Weather
 }
@@ -179,6 +181,7 @@ func (s *Server) cities(w http.ResponseWriter, r *http.Request) {
 		items = append(items, CityItem{
 			Code: l.Region.Code, Name: l.Region.Name,
 			Condition: l.Condition, ObservedAt: l.ObservedAt.UTC(),
+			Village: l.Village, District: l.District,
 			Weather: weather(
 				l.TempC, l.Humidity, l.WindMS, l.RainMM),
 		})

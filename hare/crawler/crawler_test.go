@@ -20,7 +20,8 @@ const seedCSV = `code,name,level,parent,adm4
 31.73,Jakarta Barat,city,31,31.73.01.1001
 `
 
-const respJSON = `{"lokasi":{"adm4":"31.71.01.1001"},
+const respJSON = `{"lokasi":{"adm4":"31.71.01.1001","desa":"Gambir",
+ "kecamatan":"Gambir"},
 "data":[{"cuaca":[[
 {"utc_datetime":"2026-12-10 06:00:00","t":30,"hu":70,
  "ws":36,"tp":0.5,"weather_desc":"Hujan"},
@@ -112,6 +113,8 @@ func TestRun(t *testing.T) {
 	assert.Equal(t, 7, o.RegionID)
 	assert.Equal(t, "bmkg", o.Source)
 	assert.Equal(t, "Berawan", o.Condition)
+	assert.Equal(t, "Gambir", o.Village)
+	assert.Equal(t, "Gambir", o.District)
 	assert.InDelta(t, 5.0, *o.WindMS, 0.001)
 	assert.Equal(t, 9, o.ObservedAt.Hour())
 }

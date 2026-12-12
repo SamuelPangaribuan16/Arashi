@@ -93,7 +93,8 @@ func TestObservations(t *testing.T) {
 	require.NoError(t, s.SaveObservation(ctx, Observation{
 		RegionID: cid, Source: "bmkg",
 		ObservedAt: t0.Add(3 * time.Hour),
-		TempC:      ptr(33), Condition: "Berawan"}))
+		TempC:      ptr(33), Condition: "Berawan",
+		Village: "Menteng", District: "Menteng"}))
 
 	assert.Error(t, s.SaveObservation(ctx, Observation{RegionID: cid}))
 
@@ -108,6 +109,8 @@ func TestObservations(t *testing.T) {
 	assert.Equal(t, "Berawan", latest[0].Condition)
 	assert.InDelta(t, 33, *latest[0].TempC, 0.01)
 	assert.Equal(t, "bmkg", latest[0].Source)
+	assert.Equal(t, "Menteng", latest[0].Village)
+	assert.Equal(t, "Menteng", latest[0].District)
 
 	none, err := s.LatestByLevel(ctx, LevelProvince)
 	require.NoError(t, err)

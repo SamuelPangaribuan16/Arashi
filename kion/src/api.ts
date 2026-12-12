@@ -19,6 +19,9 @@ export interface CityItem extends Weather {
 	code: string;
 	name: string;
 	condition: string;
+	/** Desa/kelurahan the forecast is for; empty when unknown. */
+	village: string;
+	district: string;
 	observed_at: string;
 }
 

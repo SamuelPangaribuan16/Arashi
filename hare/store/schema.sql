@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS observations (
 	UNIQUE (region_id, source_id, observed_at)
 );
 
+-- The village (desa/kelurahan) and district (kecamatan) a reading is
+-- for. A city is represented by one village, so keep it per reading.
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS village TEXT;
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS district TEXT;
+
 CREATE INDEX IF NOT EXISTS observations_latest_idx
 	ON observations (region_id, observed_at DESC);
 

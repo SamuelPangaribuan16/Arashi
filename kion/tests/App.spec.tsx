@@ -64,7 +64,8 @@ const CITIES = {
 	attribution: ATTR,
 	data: [
 		{ ...base, code: '31.71', name: 'Jakarta Pusat',
-			condition: 'Hujan Ringan', temp_c: 30 },
+			condition: 'Hujan Ringan', temp_c: 30,
+			village: 'Menteng', district: 'Menteng' },
 	],
 };
 
@@ -162,6 +163,15 @@ describe('App', () => {
 		await userEvent.click(await screen.findByText('Jakarta Pusat'));
 		expect(screen.getByText('Hujan Ringan')).toBeInTheDocument();
 		expect(screen.getByText(/Kelembapan 72.7 %/))
+			.toBeInTheDocument();
+	});
+
+	it('names the village a city forecast is for', async () => {
+		renderAt('/provinsi/31');
+		expect(await screen.findByText('Menteng, Kec. Menteng'))
+			.toBeInTheDocument();
+		await userEvent.click(screen.getByText('Jakarta Pusat'));
+		expect(screen.getByText(/desa\/kelurahan Menteng/))
 			.toBeInTheDocument();
 	});
 

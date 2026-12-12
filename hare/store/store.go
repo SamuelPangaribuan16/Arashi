@@ -43,6 +43,8 @@ type Observation struct {
 	WindMS     *float64
 	RainMM     *float64
 	Condition  string
+	Village    string // desa/kelurahan the reading is for
+	District   string // its kecamatan
 	Raw        []byte // JSON, optional
 }
 
@@ -156,17 +158,22 @@ func (s *Store) SaveObservation(
 	}
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO observations (region_id, source_id, observed_at,
-			temp_c, humidity, wind_ms, rain_mm, condition, raw)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+			temp_c, humidity, wind_ms, rain_mm, condition, raw,
+			village, district)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb,
+			NULLIF($10, ''), NULLIF($11, ''))
 		ON CONFLICT (region_id, source_id, observed_at) DO UPDATE SET
 			temp_c = EXCLUDED.temp_c,
 			humidity = EXCLUDED.humidity,
 			wind_ms = EXCLUDED.wind_ms,
 			rain_mm = EXCLUDED.rain_mm,
 			condition = EXCLUDED.condition,
-			raw = EXCLUDED.raw`,
+			raw = EXCLUDED.raw,
+			village = EXCLUDED.village,
+			district = EXCLUDED.district`,
 		o.RegionID, sid, o.ObservedAt.UTC(),
 		o.TempC, o.Humidity, o.WindMS, o.RainMM, o.Condition, raw,
+		o.Village, o.District,
 	); err != nil {
 		return err
 	}
@@ -184,6 +191,8 @@ type Latest struct {
 	WindMS     *float64
 	RainMM     *float64
 	Condition  string
+	Village    string // empty when unknown
+	District   string
 }
 
 // LatestByLevel returns the newest observation per region of a level,
@@ -196,7 +205,8 @@ func (s *Store) LatestByLevel(
 			r.id, r.code, r.name, r.level, r.parent_id, r.lat, r.lon,
 			s.name, o.observed_at,
 			o.temp_c, o.humidity, o.wind_ms, o.rain_mm,
-			COALESCE(o.condition, '')
+			COALESCE(o.condition, ''),
+			COALESCE(o.village, ''), COALESCE(o.district, '')
 		FROM observations o
 		JOIN regions r ON r.id = o.region_id
 		JOIN sources s ON s.id = o.source_id
@@ -216,7 +226,7 @@ func (s *Store) LatestByLevel(
 			&l.Region.Lat, &l.Region.Lon,
 			&l.Source, &l.ObservedAt,
 			&l.TempC, &l.Humidity, &l.WindMS, &l.RainMM,
-			&l.Condition,
+			&l.Condition, &l.Village, &l.District,
 		); err != nil {
 			return nil, err
 		}

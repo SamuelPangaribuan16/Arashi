@@ -9,6 +9,8 @@ const CHIP =
 	'flex shrink-0 items-center gap-1.5 whitespace-nowrap '
 	+ 'text-sm font-medium';
 
+const PLACE = 'block text-xs text-slate-500';
+
 function Chip({ temp }: { temp: number | null }) {
 	return (
 		<span className={CHIP}>
@@ -110,6 +112,13 @@ export function ProvinceHead({ code, province: p }: HeadProps) {
 	);
 }
 
+/** "Balige I, Kec. Balige": where a city's forecast is taken. */
+function placeOf({ village, district }: CityItem): string {
+	return [village, district && `Kec. ${district}`]
+		.filter(Boolean)
+		.join(', ');
+}
+
 function Detail({ city }: { city: CityItem }) {
 	return (
 		<div className="bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -117,6 +126,12 @@ function Detail({ city }: { city: CityItem }) {
 			<p>Kelembapan {fmt(city.humidity, '%')}</p>
 			<p>Angin {fmt(city.wind_ms, 'm/s')}</p>
 			<p>Hujan {fmt(city.rain_mm, 'mm')}</p>
+			{city.village && (
+				<p className="mt-1 text-xs text-slate-500">
+					Prakiraan untuk desa/kelurahan {city.village},
+					bukan seluruh wilayah.
+				</p>
+			)}
 			<p className="text-xs text-slate-500">
 				Prakiraan untuk {wib(city.observed_at)}
 			</p>
@@ -140,7 +155,12 @@ export function CityList({ items, selected, onPick }: CityListProps) {
 						className={ROW}
 						onClick={() => onPick(c.code)}
 					>
-						<span>{c.name}</span>
+						<span>
+							<span className="block">{c.name}</span>
+							<span className={PLACE}>
+								{placeOf(c)}
+							</span>
+						</span>
 						<Chip temp={c.temp_c} />
 					</button>
 					{c.code === selected && <Detail city={c} />}

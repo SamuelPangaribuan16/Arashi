@@ -15,6 +15,8 @@ type BMKGLocation struct {
 	ADM4     string  `json:"adm4"`
 	Province string  `json:"provinsi"`
 	City     string  `json:"kotkab"`
+	District string  `json:"kecamatan"`
+	Village  string  `json:"desa"`
 	Lat      float64 `json:"lat"`
 	Lon      float64 `json:"lon"`
 }
