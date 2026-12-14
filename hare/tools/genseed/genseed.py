@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 
 UA = "arashi-seed/0.1"
-URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4="
+URL = "https://www.bmkg.go.id/publik/cuaca/"
 MAXTRY = 6
 
 # Cities where the automatic pick lands far from the seat of government,

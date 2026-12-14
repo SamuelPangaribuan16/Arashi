@@ -98,7 +98,7 @@ JSON. Hanya `hare` yang memanggilnya.
 
 | | BMKG | NASA POWER |
 |---|---|---|
-| Alamat | `https://api.bmkg.go.id/publik/prakiraan-cuaca` | `https://power.larc.nasa.gov/api/temporal/daily/point` |
+| Alamat | `https://www.bmkg.go.id/publik/cuaca/<kode>` | `https://power.larc.nasa.gov/api/temporal/daily/point` |
 | Diminta dengan | kode desa (`adm4`) | koordinat dan rentang tanggal |
 | Isi yang dipakai | suhu, kelembapan, angin, hujan, kondisi | suhu, kelembapan, angin |
 | Alamat di kode | `hare/source/bmkg_client.go` | `hare/source/nasa.go` |
@@ -106,7 +106,7 @@ JSON. Hanya `hare` yang memanggilnya.
 Contoh untuk Jakarta Pusat, bisa dibuka di browser:
 
 - BMKG:
-  <https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=31.71.06.1001>
+  <https://www.bmkg.go.id/publik/cuaca/31.71.06.1001>
 - NASA:
   <https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,RH2M,WS10M&community=RE&longitude=106.83&latitude=-6.20&start=20261210&end=20261212&format=JSON&time-standard=UTC>
 
@@ -118,7 +118,7 @@ API milik Arashi sendiri (yang dipanggil `kion`) didaftar di
 
 ### Cuaca: BMKG
 
-- Endpoint: `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<kode>`
+- Endpoint: `https://www.bmkg.go.id/publik/cuaca/<kode>`
   (tanpa API key, JSON).
 - Yang tersedia hanya tingkat **desa/kelurahan** (`adm4`). Kode
   provinsi, kota, dan kecamatan tidak dilayani.

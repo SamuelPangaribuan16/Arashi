@@ -11,8 +11,7 @@ import (
 )
 
 // DefaultBMKGURL is the public forecast endpoint.
-const DefaultBMKGURL = "https://api.bmkg.go.id" +
-	"/publik/prakiraan-cuaca"
+const DefaultBMKGURL = "https://www.bmkg.go.id/publik/cuaca"
 
 // UserAgent identifies this crawler.
 const UserAgent = "arashi/0.1"
@@ -47,7 +46,7 @@ func (c *BMKGClient) Fetch(
 		return nil, err
 	}
 
-	u := c.BaseURL + "?adm4=" + url.QueryEscape(adm4)
+	u := c.BaseURL + "/" + url.PathEscape(adm4)
 	req, err := http.NewRequestWithContext(
 		ctx, http.MethodGet, u, nil)
 	if err != nil {

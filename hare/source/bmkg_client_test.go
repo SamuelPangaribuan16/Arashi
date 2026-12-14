@@ -26,10 +26,10 @@ func TestFetch(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-			switch r.URL.Query().Get("adm4") {
-			case "31.71.01.1001":
+			switch r.URL.Path {
+			case "/31.71.01.1001":
 				w.Write(sample)
-			case "boom":
+			case "/boom":
 				w.WriteHeader(http.StatusBadGateway)
 			default:
 				w.WriteHeader(http.StatusNotFound)
