@@ -1,9 +1,12 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -142,4 +145,19 @@ func TestRoundingAndUTC(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"wind_ms":1.3,`)
 	assert.Contains(t, rec.Body.String(),
 		`"observed_at":"2026-12-10T07:00:00Z"`)
+}
+
+// TestCancelledIsNotAnError tests that a request the browser dropped
+// is logged as information only.
+func TestCancelledIsNotAnError(t *testing.T) {
+	var out bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&out, nil)))
+	defer slog.SetDefault(old)
+
+	f := fakeReader{err: fmt.Errorf("db: %w", context.Canceled)}
+	do(f, http.MethodGet, "/api/v1/provinces")
+
+	assert.Contains(t, out.String(), "level=INFO")
+	assert.NotContains(t, out.String(), "level=ERROR")
 }

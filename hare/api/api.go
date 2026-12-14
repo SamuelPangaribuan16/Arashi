@@ -4,6 +4,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"math"
 	"net/http"
@@ -204,7 +205,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 // fail logs the real error but tells the client nothing about it.
+// A request the client gave up on is not an error of ours.
 func fail(w http.ResponseWriter, err error) {
+	if errors.Is(err, context.Canceled) {
+		slog.Info("api: permintaan dibatalkan browser")
+		return
+	}
 	slog.Error("api: request failed", "err", err)
 	writeJSON(w, http.StatusInternalServerError,
 		map[string]string{"error": "internal error"})
