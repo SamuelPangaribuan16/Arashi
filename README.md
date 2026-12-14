@@ -138,16 +138,38 @@ Semua data cuaca hanya bisa dibaca setelah login.
   bila `-secure-cookie` dipakai). Database hanya menyimpan **hash**
   token sesi, sehingga database yang bocor tidak memberi sesi yang
   bisa dipakai.
-- Percobaan masuk/daftar dibatasi 10 kali per menit per IP.
+- Percobaan masuk, daftar, dan ganti password dibatasi 10 kali per
+  menit per IP.
 - Pesan galat login sama untuk "username tidak ada" dan "password
   salah", dan waktunya disamakan, agar daftar username tidak bisa
   ditebak.
 - Hanya origin frontend yang diizinkan CORS (`-origin`), dengan
   cookie.
 
-Batasan: belum ada verifikasi email, reset password, atau peran
-(semua pengguna terdaftar bisa melihat semua data). Di belakang proxy,
-batas per IP dihitung per alamat proxy.
+### Peran dan pengelolaan akun
+
+| Yang bisa dilakukan | user | admin |
+|---|---|---|
+| Melihat data cuaca | ya | ya |
+| Ganti password sendiri (`/password`) | ya | ya |
+| Lihat daftar pengguna (`/admin`) | tidak | ya |
+| Reset password dan hapus akun lain | tidak | ya |
+
+- Pendaftaran selalu menghasilkan `user`.
+- Admin dibuat di server, setelah orangnya mendaftar. Dari folder
+  `hare`: `go run ./cmd/hare -dsn "$ARASHI_DSN" -make-admin namauser`
+- **Lupa password**: pengguna menghubungi admin. Admin menekan "Reset
+  password" di `/admin`, lalu menyampaikan password sementara yang
+  hanya tampil sekali. Semua sesi akun itu diputus, dan data cuaca
+  baru bisa dibuka setelah password diganti.
+- Admin tidak bisa mereset atau menghapus akunnya sendiri. Kalau satu-
+  satunya admin lupa password, akunnya harus diurus lewat database.
+- Hak admin diperiksa di API, bukan hanya disembunyikan di tampilan.
+
+Batasan: belum ada email (verifikasi atau reset mandiri), belum ada
+catatan tindakan admin, dan peran tidak bisa diubah dari web. Semua
+pengguna melihat data yang sama. Di belakang proxy, batas per IP
+dihitung per alamat proxy.
 
 ## Keterbatasan yang diketahui
 
