@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
 	ATTRIBUTION,
@@ -59,9 +59,12 @@ interface HeaderProps {
 	provinces?: ProvinceItem[];
 	updated?: string;
 	username?: string;
+	isAdmin: boolean;
 	onPick: (_code: string) => void;
 	onLogout: () => void;
 }
+
+const NAV = 'text-sm text-cyan-300 hover:underline';
 
 function Header(p: HeaderProps) {
 	return (
@@ -76,6 +79,10 @@ function Header(p: HeaderProps) {
 				Prakiraan cuaca BMKG
 				{p.updated && ` · diperbarui ${wib(p.updated)}`}
 			</p>
+			{p.isAdmin && (
+				<Link to="/admin" className={NAV}>Kelola pengguna</Link>
+			)}
+			<Link to="/password" className={NAV}>Ganti password</Link>
 			<span className="text-sm text-slate-200">{p.username}</span>
 			<button
 				className="rounded-lg border border-slate-600 px-3 py-1
@@ -171,6 +178,7 @@ export default function MapPage() {
 				provinces={list}
 				updated={province?.observed_at}
 				username={session.username}
+				isAdmin={session.isAdmin}
 				onPick={open}
 				onLogout={session.logout}
 			/>

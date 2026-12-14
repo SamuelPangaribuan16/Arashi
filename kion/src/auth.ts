@@ -32,5 +32,9 @@ export function useSession(expired: boolean) {
 		mutationFn: logout,
 		onSettled: () => client.setQueryData(['me'], null),
 	});
-	return { username: me.data?.username, logout: () => out.mutate() };
+	return {
+		username: me.data?.username,
+		isAdmin: me.data?.role === 'admin',
+		logout: () => out.mutate(),
+	};
 }

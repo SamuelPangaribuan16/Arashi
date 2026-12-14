@@ -80,6 +80,9 @@ function getJSON<T>(url: string): Promise<T> {
 
 export interface Me {
 	username: string;
+	role: 'user' | 'admin';
+	/** Set after an admin reset: a new password is required. */
+	must_change: boolean;
 }
 
 export interface Credentials {
@@ -125,6 +128,50 @@ export function fetchCities(
 ): Promise<Envelope<CityItem>> {
 	const c = encodeURIComponent(code);
 	return getJSON(`${API_URL}/api/v1/provinces/${c}/cities`);
+}
+
+export interface PasswordChange {
+	old_password: string;
+	new_password: string;
+}
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+export function changePassword(c: PasswordChange): Promise<Me> {
+	return request<Me>(`${API_URL}/api/v1/auth/password`, {
+		method: 'POST',
+		headers: JSON_HEADERS,
+		body: JSON.stringify(c),
+	});
+}
+
+/** One account, as an admin sees it. */
+export interface UserItem {
+	id: number;
+	username: string;
+	role: Me['role'];
+	must_change: boolean;
+	created_at: string;
+}
+
+export function fetchUsers(): Promise<{ data: UserItem[] }> {
+	return getJSON(`${API_URL}/api/v1/admin/users`);
+}
+
+/** Returns a temporary password, which is shown only once. */
+export function resetPassword(
+	id: number,
+): Promise<{ password: string }> {
+	return request(`${API_URL}/api/v1/admin/users/${id}/password`, {
+		method: 'POST',
+		headers: JSON_HEADERS,
+	});
+}
+
+export function deleteUser(id: number): Promise<void> {
+	return request<void>(`${API_URL}/api/v1/admin/users/${id}`, {
+		method: 'DELETE',
+	});
 }
 
 /** Boundaries are static files served by this app. */

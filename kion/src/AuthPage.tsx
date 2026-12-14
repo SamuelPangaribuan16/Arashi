@@ -2,53 +2,18 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, sendCredentials } from './api';
+import { sendCredentials } from './api';
 import type { Credentials } from './api';
 import { useMe } from './auth';
+import { ALERT, CARD, PAGE, SUBMIT, TITLE } from './card';
+import { errorText } from './errorText';
+import Field from './Field';
 import Logo from './Logo';
 
 export type Mode = 'login' | 'register';
 
-const INPUT =
-	'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 '
-	+ 'text-sm font-normal text-slate-900 focus:border-cyan-600 '
-	+ 'focus:outline-none';
-const LABEL = 'mt-3 block text-xs font-semibold text-slate-600';
-const PAGE =
-	'grid min-h-screen place-items-center p-6 '
-	+ 'bg-gradient-to-br from-slate-900 to-cyan-900';
-const CARD = 'w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl';
-const TITLE = 'flex items-center gap-2 text-2xl font-bold';
 const SUBTITLE = 'Dashboard cuaca Indonesia';
 const SWITCH = 'mt-5 text-center text-sm text-slate-600';
-const ALERT = 'mt-3 text-sm text-red-600';
-const SUBMIT =
-	'mt-5 w-full rounded-lg bg-cyan-700 px-4 py-2.5 '
-	+ 'font-semibold text-white hover:bg-cyan-800 '
-	+ 'disabled:opacity-60';
-
-interface FieldProps {
-	label: string;
-	type: string;
-	value: string;
-	autoComplete: string;
-	onChange: (_v: string) => void;
-}
-
-function Field(p: FieldProps) {
-	return (
-		<label className={LABEL}>
-			{p.label}
-			<input
-				className={INPUT}
-				type={p.type}
-				value={p.value}
-				autoComplete={p.autoComplete}
-				onChange={(e) => p.onChange(e.target.value)}
-			/>
-		</label>
-	);
-}
 
 /** Why the form cannot be sent yet, or an empty string. */
 function problem(mode: Mode, c: Credentials, again: string): string {
@@ -62,12 +27,6 @@ function problem(mode: Mode, c: Credentials, again: string): string {
 		return 'Konfirmasi password tidak sama.';
 	}
 	return '';
-}
-
-function errorText(e: unknown): string {
-	return e instanceof ApiError
-		? e.message
-		: 'Tidak bisa menghubungi server.';
 }
 
 /** Where to go instead: the other form. */

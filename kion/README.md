@@ -79,3 +79,9 @@ Dev server (port 5173). `docker-nodetest` tidak membuka port, jadi pakai
 API `hare` harus jalan di `http://127.0.0.1:8080` (ubah dengan
 `VITE_API_URL`), mis. `go run ./cmd/hare -listen 127.0.0.1:8080` dari
 folder `hare`.
+
+## Akun
+
+- `/password`: ganti password sendiri. Wajib setelah direset admin.
+- `/admin`: khusus admin, daftar pengguna, reset password, hapus akun.
+  Admin pertama dibuat lewat `hare` (lihat `hare/README.md`).
