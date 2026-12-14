@@ -91,6 +91,31 @@ paling dekat dengan waktu sekarang** untuk tiap kota.
 
 ## Sumber data
 
+### API sumber
+
+Keduanya API publik, gratis, tanpa akun atau API key, dan membalas
+JSON. Hanya `hare` yang memanggilnya.
+
+| | BMKG | NASA POWER |
+|---|---|---|
+| Alamat | `https://api.bmkg.go.id/publik/prakiraan-cuaca` | `https://power.larc.nasa.gov/api/temporal/daily/point` |
+| Diminta dengan | kode desa (`adm4`) | koordinat dan rentang tanggal |
+| Isi yang dipakai | suhu, kelembapan, angin, hujan, kondisi | suhu, kelembapan, angin |
+| Alamat di kode | `hare/source/bmkg_client.go` | `hare/source/nasa.go` |
+
+Contoh untuk Jakarta Pusat, bisa dibuka di browser:
+
+- BMKG:
+  <https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=31.71.06.1001>
+- NASA:
+  <https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,RH2M,WS10M&community=RE&longitude=106.83&latitude=-6.20&start=20261210&end=20261212&format=JSON&time-standard=UTC>
+
+Kode dan nama wilayah serta batas peta bukan dari API, melainkan dari
+repo [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT).
+
+API milik Arashi sendiri (yang dipanggil `kion`) didaftar di
+`hare/README.md`.
+
 ### Cuaca: BMKG
 
 - Endpoint: `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<kode>`
@@ -122,8 +147,6 @@ Ini **prakiraan**, bukan hasil pengukuran alat di lapangan.
   10 meter, m/s), dengan `community=RE` dan `time-standard=UTC`.
 - Diminta per **koordinat** desa wakil, jadi NASA baru bisa diambil
   setelah BMKG mengisi koordinat.
-- Contoh (Jakarta):
-  <https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,RH2M,WS10M&community=RE&longitude=106.83&latitude=-6.20&start=20261210&end=20261212&format=JSON&time-standard=UTC>
 - Berasal dari model (GEOS-IT), bukan alat ukur di desa itu. Satu
   kotak grid sekitar 50 km.
 - Nilai harian, terlambat sekitar 2 hari.
