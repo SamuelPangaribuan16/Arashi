@@ -28,9 +28,11 @@ cuaca dari BMKG dan NASA POWER disimpan di PostgreSQL.
 ## Status
 
 - [x] `store`
-- [ ] `source`: crawler BMKG, lalu NASA dan OpenWeather
-- [ ] `api`: REST di port 8080
-- [ ] `cmd/hare`: masih cetak "hello world"
+- [x] `source` dan `crawler`: BMKG dan NASA POWER
+- [x] `api`: REST di port 8080, login, admin
+- [x] `cmd/hare`
+- [ ] API perbandingan BMKG dan NASA
+- [ ] OpenWeather
 
 ## Menjalankan di lokal
 

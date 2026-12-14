@@ -15,6 +15,55 @@ Detail pembuatan dan cara menjalankan ada di `hare/README.md` dan
 `kion/README.md`. Dokumen ini menjelaskan data: dari mana asalnya,
 bagaimana dihitung, dan seberapa sering diperbarui.
 
+## Pembuatan dari awal
+
+### 1. Kerangka dengan semia
+
+`semia` adalah alat BFI untuk membuat proyek dari stub resmi
+(`semia list` menampilkan stub yang ada). Arashi memakai dua:
+
+```
+semia init -stub stubgo -dir hare       # backend (BE), Go
+semia init -stub stubreact -dir kion    # frontend (FE), React
+```
+
+Stub memberi `Makefile`, struktur folder, lint, dan test yang dipakai
+pipeline Jenkins, jadi `Makefile` dan strukturnya tidak diubah. Riwayat
+git kedua stub lalu digabung ke satu repo (monorepo).
+
+### 2. Backend `hare`, urut pembuatan
+
+| Urutan | Bagian | Fungsinya |
+|---|---|---|
+| 1 | `store/` | tabel database dan cara membaca serta menulisnya |
+| 2 | `source/` | mengambil dan membaca data BMKG |
+| 3 | `crawler/` | mengambil cuaca semua kota secara berkala |
+| 4 | `store/aggregate.go` | rata-rata per provinsi |
+| 5 | `api/` | REST API untuk frontend |
+| 6 | `tools/genseed/` | daftar 38 provinsi dan 512 kota beserta desa wakil |
+| 7 | `tools/genmap/` | batas wilayah untuk peta |
+| 8 | `api/auth.go` | daftar, masuk, keluar, sesi |
+| 9 | `source/nasa.go`, `crawler/nasa.go` | data pembanding NASA POWER |
+| 10 | `api/admin.go`, `api/password.go` | admin mengelola pengguna, ganti password |
+
+`cmd/hare/main.go` merangkai semuanya menjadi satu program.
+
+### 3. Frontend `kion`, urut pembuatan
+
+| Urutan | Bagian | Fungsinya |
+|---|---|---|
+| 1 | `src/api.ts`, `src/geo.ts` | memanggil API dan menggabungkan cuaca ke peta |
+| 2 | `src/WeatherMap.tsx`, `src/Legend.tsx` | peta berwarna menurut suhu (Leaflet) |
+| 3 | `src/MapPage.tsx`, `src/Sidebar.tsx`, `src/SearchBox.tsx` | halaman peta, daftar provinsi dan kota, pencarian |
+| 4 | `src/AuthPage.tsx`, `src/RequireAuth.tsx`, `src/auth.ts` | halaman `/masuk` dan `/daftar`, menjaga halaman yang butuh login |
+| 5 | `src/AdminPage.tsx`, `src/PasswordPage.tsx` | halaman `/admin` dan `/password` |
+
+Awalnya peta memakai MapLibre, lalu diganti Leaflet.
+
+Cara menjalankan ada di `run.sh`: `./run.sh hare` dan `./run.sh kion`,
+masing-masing di terminal sendiri. Susunan folder lengkap ada di
+`docs/struktur-folder.md`.
+
 ## Alur data
 
 ```

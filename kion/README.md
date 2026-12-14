@@ -27,7 +27,8 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
    `make deps` gagal pada clone baru. Ditambahkan pengecualian
    `!package.json`, `!package-lock.json`, `!tsconfig*.json`.
 3. Dependensi: `react-router-dom`, `@tanstack/react-query`,
-   `maplibre-gl`, Tailwind 4 (plugin `@tailwindcss/vite`).
+   `leaflet` (semula `maplibre-gl`), Tailwind 4 (plugin
+   `@tailwindcss/vite`).
 4. Batas wilayah (GeoJSON) di `public/geo/`, dibuat oleh
    `hare/tools/genmap`; kodenya sama dengan kode API.
 5. Template Vite diganti aplikasi:
@@ -37,10 +38,14 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
    | `src/api.ts` | klien API `hare` dan berkas GeoJSON |
    | `src/geo.ts` | gabung cuaca ke GeoJSON, bounding box, skala warna |
    | `src/format.ts` | format angka dan waktu WIB |
-   | `src/WeatherMap.tsx` | peta MapLibre (choropleth) |
+   | `src/WeatherMap.tsx` | peta Leaflet (choropleth) |
    | `src/Sidebar.tsx` | daftar provinsi dan kota |
    | `src/Legend.tsx` | legenda warna |
    | `src/MapPage.tsx` | halaman: `/` dan `/provinsi/:code` |
+   | `src/SearchBox.tsx` | pencarian provinsi |
+   | `src/AuthPage.tsx` | halaman `/masuk` dan `/daftar` |
+   | `src/AdminPage.tsx` | halaman `/admin` |
+   | `src/PasswordPage.tsx` | halaman `/password` |
 
 ## Status
 
@@ -48,14 +53,14 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
 - [x] Router, query, peta, Tailwind
 - [x] Peta nasional per provinsi, klik ke kota, detail kota
 - [x] Atribusi BMKG
-- [ ] Dicek di browser pada data seluruh Indonesia
-- [ ] Pemecahan bundle (maplibre membuat JS sekitar 1,4 MB)
-- [ ] NASA / OpenWeather
+- [x] Login, daftar, ganti password, halaman admin
+- [ ] Tampilan perbandingan BMKG dan NASA
+- [ ] Tampilan mobile
 
 ## Login
 
 Semua halaman peta dilindungi (`RequireAuth`). Tanpa sesi, pengguna
-dialihkan ke `/masuk` yang berisi form masuk dan daftar. Sesi berupa
+dialihkan ke `/masuk`; pendaftaran ada di `/daftar`. Sesi berupa
 cookie `HttpOnly` dari API `hare`, jadi kode frontend tidak pernah
 memegang token. Semua permintaan ke API memakai
 `credentials: 'include'`. Alamat API bawaan `http://localhost:8080`
@@ -76,7 +81,7 @@ Dev server (port 5173). `docker-nodetest` tidak membuka port, jadi pakai
         -v $PWD:/data -w /data bfitech/nodetester:24 \
         bash -c 'npm i && npm run dev -- --host 0.0.0.0'
 
-API `hare` harus jalan di `http://127.0.0.1:8080` (ubah dengan
+API `hare` harus jalan di `http://localhost:8080` (ubah dengan
 `VITE_API_URL`), mis. `go run ./cmd/hare -listen 127.0.0.1:8080` dari
 folder `hare`.
 
