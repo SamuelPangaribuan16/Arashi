@@ -1,7 +1,8 @@
 # Arashi
 
 Dashboard cuaca Indonesia: peta per provinsi dan per kota/kabupaten,
-dengan data prakiraan dari BMKG.
+dengan data prakiraan dari BMKG. Data NASA POWER disimpan sebagai
+pembanding.
 
 Monorepo dengan dua komponen, masing-masing dari stub resmi BFI:
 
@@ -17,16 +18,27 @@ bagaimana dihitung, dan seberapa sering diperbarui.
 ## Alur data
 
 ```
-BMKG  ->  hare (crawler)  ->  PostgreSQL  ->  hare (API)  ->  kion (peta)
+BMKG API ----> hare (crawler) ----> PostgreSQL ----> hare (API) ----> kion (peta)
+                    |                   ^
+          koordinat tiap kota           |
+                    v                   |
+NASA POWER ---> hare (crawler) ---------+      (NASA belum tampil di peta)
 ```
 
-1. **Crawler** meminta prakiraan ke BMKG untuk 512 kota/kabupaten.
-2. Dari prakiraan 3 hari (slot per 3 jam), diambil **slot yang paling
-   dekat dengan waktu sekarang** untuk tiap kota, lalu disimpan ke
-   PostgreSQL.
-3. **API** hanya membaca dari database. Membuka peta tidak pernah
-   memicu permintaan ke BMKG.
-4. **kion** mengambil data dari API dan menggambarnya di peta.
+| No | Dari | Ke | Isi | Kode |
+|---|---|---|---|---|
+| 1 | `source/seed_regions.csv` | tabel `regions` | provinsi, kota, kode desa wakil | `hare/crawler/crawler.go` |
+| 2 | BMKG | tabel `observations` (sumber `bmkg`) | suhu, kelembapan, angin, hujan, kondisi | `hare/source/bmkg_client.go` |
+| 3 | respons BMKG | `regions.lat`, `regions.lon` | koordinat desa wakil | `hare/crawler/crawler.go` |
+| 4 | NASA POWER | tabel `observations` (sumber `nasa`) | suhu, kelembapan, angin per hari | `hare/source/nasa.go`, `hare/crawler/nasa.go` |
+| 5 | tabel `observations` | REST API | hanya data `bmkg`, setelah login | `hare/api/api.go` |
+| 6 | REST API | peta di browser | angka per provinsi dan kota | `kion/src/api.ts` |
+
+Jalur di kolom Kode bisa dibuka dari akar repo. API hanya membaca
+database: membuka peta tidak memicu permintaan ke BMKG atau NASA.
+
+Langkah 2: dari prakiraan 3 hari (slot per 3 jam), diambil **slot yang
+paling dekat dengan waktu sekarang** untuk tiap kota.
 
 ## Sumber data
 
@@ -43,14 +55,40 @@ BMKG  ->  hare (crawler)  ->  PostgreSQL  ->  hare (API)  ->  kion (peta)
   cuaca dan ditampilkan di daftar kota.
 - Kode wilayah mengikuti Kemendagri (Kepmendagri 2025: 38 provinsi,
   514 kab/kota). 512 kota tercakup; dua kabupaten di Papua Barat Daya
-  (Sorong Selatan, Raja Ampat) belum karena tidak ada desa wakil yang
-  lolos validasi BMKG.
+  (Sorong Selatan, Raja Ampat) belum: seluruh 243 desa di keduanya
+  dijawab 404 oleh BMKG (dicek 14 Desember 2026).
 - Kecepatan angin dari BMKG dalam km/jam, dikonversi ke m/s.
 - **Atribusi wajib**: "Sumber data: BMKG (Badan Meteorologi,
   Klimatologi, dan Geofisika)". Tampil di footer peta dan di setiap
   respons API (`attribution`).
 
 Ini **prakiraan**, bukan hasil pengukuran alat di lapangan.
+
+### Pembanding: NASA POWER
+
+- Endpoint:
+  `https://power.larc.nasa.gov/api/temporal/daily/point` (tanpa akun
+  atau API key, JSON).
+- Parameter: `T2M` (suhu, °C), `RH2M` (kelembapan, %), `WS10M` (angin
+  10 meter, m/s), dengan `community=RE` dan `time-standard=UTC`.
+- Diminta per **koordinat** desa wakil, jadi NASA baru bisa diambil
+  setelah BMKG mengisi koordinat.
+- Contoh (Jakarta):
+  <https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,RH2M,WS10M&community=RE&longitude=106.83&latitude=-6.20&start=20261210&end=20261212&format=JSON&time-standard=UTC>
+- Berasal dari model (GEOS-IT), bukan alat ukur di desa itu. Satu
+  kotak grid sekitar 50 km.
+- Nilai harian, terlambat sekitar 2 hari.
+
+| | BMKG | NASA POWER |
+|---|---|---|
+| Jenis | prakiraan | perkiraan hari yang sudah lewat |
+| Lokasi | desa/kelurahan | kotak grid |
+| Selang | per 3 jam | per hari |
+| Hujan dan kondisi | diambil | tidak diambil |
+
+Untuk membandingkan, rata-ratakan data BMKG per hari UTC lalu
+sandingkan dengan NASA pada tanggal yang sama. Sebut hasilnya
+"selisih", bukan "akurasi", karena keduanya hasil model.
 
 ### Angka per provinsi: dihitung sendiri
 
@@ -73,7 +111,8 @@ poligon dasar dari BIG masih perlu dipastikan dengan mentor.
 |---|---|
 | Prakiraan BMKG | **2 kali sehari**; crawl lebih sering tidak menambah informasi |
 | Crawler | sekali saat start, lalu tiap interval `-every` (contoh: 6 jam) |
-| Satu putaran crawl | sekitar 10 menit (batas BMKG 60 permintaan/menit per IP) |
+| Satu putaran crawl BMKG | sekitar 10 menit (batas BMKG 60 permintaan/menit per IP) |
+| Crawl NASA | paling sering sekali sehari, 14 hari ke belakang (`-nasa-days`) |
 | Peta di browser | mengambil ulang dari API tiap 10 menit |
 
 Catatan penting:
@@ -116,5 +155,8 @@ batas per IP dihitung per alamat proxy.
   dan belum tentu berada di pusat kota atau ibu kota kabupaten.
 - Rata-rata provinsi belum berbobot.
 - Belum ada penanda "terakhir diambil" di tampilan.
-- Belum ada sumber lain (NASA, OpenWeather); rencananya untuk
-  perbandingan.
+- Data NASA sudah tersimpan tetapi belum tampil di peta; tampilan
+  perbandingan belum dibuat.
+- BMKG tersimpan sejak 10 Desember 2026 dan hanya bertambah selama
+  `hare` jalan, jadi rata-rata harian BMKG bisa tidak lengkap.
+- OpenWeather belum dipakai.
