@@ -19,12 +19,20 @@ var (
 // uniqueViolation is the PostgreSQL error code for a duplicate key.
 const uniqueViolation = "23505"
 
+// Account roles.
+const (
+	RoleUser  = "user"
+	RoleAdmin = "admin"
+)
+
 // User is an account. Username is always lower case.
 type User struct {
 	ID           int
 	Username     string
 	PasswordHash string
 	CreatedAt    time.Time
+	Role         string
+	MustChange   bool
 }
 
 // CreateUser adds an account. The password must already be hashed.
@@ -35,8 +43,8 @@ func (s *Store) CreateUser(
 	u := User{Username: username, PasswordHash: hash}
 	err := s.db.QueryRowContext(ctx, `
 		INSERT INTO users (username, password_hash)
-		VALUES ($1, $2) RETURNING id, created_at`,
-		username, hash).Scan(&u.ID, &u.CreatedAt)
+		VALUES ($1, $2) RETURNING id, created_at, role`,
+		username, hash).Scan(&u.ID, &u.CreatedAt, &u.Role)
 	var pe *pgconn.PgError
 	if errors.As(err, &pe) && pe.Code == uniqueViolation {
 		return User{}, ErrUserExists
@@ -50,9 +58,10 @@ func (s *Store) UserByName(
 ) (User, error) {
 	u := User{Username: username}
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, password_hash, created_at
+		SELECT id, password_hash, created_at, role, must_change
 		FROM users WHERE username = $1`, username,
-	).Scan(&u.ID, &u.PasswordHash, &u.CreatedAt)
+	).Scan(&u.ID, &u.PasswordHash, &u.CreatedAt,
+		&u.Role, &u.MustChange)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNoUser
 	}
@@ -77,11 +86,13 @@ func (s *Store) SessionUser(
 ) (User, error) {
 	var u User
 	err := s.db.QueryRowContext(ctx, `
-		SELECT u.id, u.username, u.password_hash, u.created_at
+		SELECT u.id, u.username, u.password_hash, u.created_at,
+			u.role, u.must_change
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2`,
 		tokenHash, now,
-	).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt,
+		&u.Role, &u.MustChange)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNoSession
 	}
@@ -107,4 +118,16 @@ func (s *Store) PurgeSessions(
 		return 0, err
 	}
 	return res.RowsAffected()
+}
+
+// oneUser turns "no row changed" into ErrNoUser.
+func oneUser(res sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return ErrNoUser
+	}
+	return err
 }

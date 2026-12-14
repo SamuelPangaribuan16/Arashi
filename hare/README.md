@@ -56,7 +56,11 @@ Test dan lint seperti di CI, dijalankan dari folder `hare`:
 | `POST /api/v1/auth/register` | `{username, password}`, membuat akun dan sesi | tidak |
 | `POST /api/v1/auth/login` | `{username, password}` | tidak |
 | `POST /api/v1/auth/logout` | mengakhiri sesi | tidak |
-| `GET /api/v1/auth/me` | pengguna saat ini | ya |
+| `GET /api/v1/auth/me` | nama, peran, `must_change` | ya |
+| `POST /api/v1/auth/password` | `{old_password, new_password}` | ya |
+| `GET /api/v1/admin/users` | daftar pengguna | admin |
+| `POST /api/v1/admin/users/{id}/password` | reset, balas password sementara | admin |
+| `DELETE /api/v1/admin/users/{id}` | hapus akun | admin |
 | `GET /api/v1/provinces` | cuaca per provinsi | ya |
 | `GET /api/v1/provinces/{code}/cities` | cuaca per kota | ya |
 
@@ -78,6 +82,17 @@ paling sering sekali sehari, `-nasa-days` hari ke belakang (bawaan 14,
 0 untuk mematikan). Nilainya harian menurut UTC, disimpan dengan sumber
 `nasa`, dan belum ditampilkan di web. Data terbaru terlambat sekitar
 2 hari.
+
+## Admin
+
+Pendaftaran selalu menghasilkan pengguna biasa. Admin pertama dibuat
+di server, setelah orangnya mendaftar:
+
+    go run ./cmd/hare -dsn "$ARASHI_DSN" -make-admin namauser
+
+Admin tidak bisa mereset atau menghapus akunnya sendiri. Reset memberi
+password sementara yang tampil sekali dan mengakhiri semua sesi akun
+itu. Sampai diganti, akun itu tidak bisa membaca data cuaca.
 
 ## Catatan
 

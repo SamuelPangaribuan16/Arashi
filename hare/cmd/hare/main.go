@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -39,6 +40,8 @@ func main() {
 		"Frontend origin allowed by CORS.")
 	secure := flag.Bool("secure-cookie", false,
 		"Mark the session cookie Secure. Use it behind HTTPS.")
+	admin := flag.String("make-admin", "",
+		"Make this registered user an admin, then exit.")
 	flag.Parse()
 
 	if *showVersion {
@@ -51,6 +54,15 @@ func main() {
 		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if *admin != "" {
+		if err := makeAdmin(ctx, *dsn, *admin); err != nil {
+			slog.Error("make admin failed", "err", err)
+			os.Exit(1)
+		}
+		slog.Info("admin set", "username", *admin)
+		return
+	}
+
 	if err := run(ctx, *dsn, *listen,
 		crawlOpts{*seed, *every, *nasaDays},
 		webOpts{*origin, *secure}); err != nil {
@@ -59,22 +71,46 @@ func main() {
 	}
 }
 
+// openStore connects and brings the schema up to date.
+func openStore(
+	ctx context.Context, dsn string,
+) (*store.Store, error) {
+	if dsn == "" {
+		return nil, errors.New("no DSN: set -dsn or $ARASHI_DSN")
+	}
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		return nil, err
+	}
+	if err := st.Migrate(ctx); err != nil {
+		st.Close()
+		return nil, err
+	}
+	return st, nil
+}
+
+// makeAdmin is how the first admin appears: only someone with access
+// to the server and database can run it.
+func makeAdmin(ctx context.Context, dsn, username string) error {
+	st, err := openStore(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	name := strings.ToLower(strings.TrimSpace(username))
+	return st.SetRole(ctx, name, store.RoleAdmin)
+}
+
 // run opens the store, then either serves the API or crawls once.
 func run(
 	ctx context.Context, dsn, listen string,
 	job crawlOpts, web webOpts,
 ) error {
-	if dsn == "" {
-		return errors.New("no DSN: set -dsn or $ARASHI_DSN")
-	}
-	st, err := store.Open(ctx, dsn)
+	st, err := openStore(ctx, dsn)
 	if err != nil {
 		return err
 	}
 	defer st.Close()
-	if err := st.Migrate(ctx); err != nil {
-		return err
-	}
 
 	if listen == "" {
 		return crawl(ctx, st, job)

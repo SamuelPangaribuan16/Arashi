@@ -106,6 +106,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/v1/auth/me", s.me)
+	mux.HandleFunc("POST /api/v1/auth/password", s.password)
+	mux.HandleFunc("GET /api/v1/admin/users", s.admin(s.users))
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/password",
+		s.admin(s.resetPassword))
+	mux.HandleFunc("DELETE /api/v1/admin/users/{id}",
+		s.admin(s.deleteUser))
 	mux.HandleFunc("GET /api/v1/provinces", s.protect(s.provinces))
 	mux.HandleFunc("GET /api/v1/provinces/{code}/cities",
 		s.protect(s.cities))
@@ -125,7 +131,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 			}
 			if s.Origin != "" && r.Method == http.MethodOptions {
 				h.Set("Access-Control-Allow-Methods",
-					"GET, POST, OPTIONS")
+					"GET, POST, DELETE, OPTIONS")
 				h.Set("Access-Control-Allow-Headers", "Content-Type")
 				h.Set("Access-Control-Max-Age", "600")
 				w.WriteHeader(http.StatusNoContent)

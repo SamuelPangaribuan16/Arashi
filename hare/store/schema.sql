@@ -57,3 +57,10 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions (expires_at);
+
+-- Admins manage other accounts. must_change is set after an admin
+-- reset: the temporary password has to be replaced.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL
+	DEFAULT 'user' CHECK (role IN ('user', 'admin'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change BOOLEAN
+	NOT NULL DEFAULT false;

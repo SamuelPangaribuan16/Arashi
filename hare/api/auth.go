@@ -55,6 +55,22 @@ type Accounts interface {
 		ctx context.Context, tokenHash []byte, now time.Time,
 	) (store.User, error)
 	DeleteSession(ctx context.Context, tokenHash []byte) error
+	ListUsers(ctx context.Context) ([]store.User, error)
+	SetPassword(
+		ctx context.Context, id int, hash string, mustChange bool,
+	) error
+	DeleteUser(ctx context.Context, id int) error
+}
+
+// userBody is what the frontend learns about the logged-in user.
+type userBody struct {
+	Username   string `json:"username"`
+	Role       string `json:"role"`
+	MustChange bool   `json:"must_change"`
+}
+
+func bodyOf(u store.User) userBody {
+	return userBody{u.Username, u.Role, u.MustChange}
 }
 
 type credentials struct {
@@ -85,27 +101,45 @@ func (c credentials) check() string {
 	return ""
 }
 
-// readCreds applies the rate limit and parses the JSON body. On
-// failure it has already answered, and ok is false.
-func (s *Server) readCreds(
-	w http.ResponseWriter, r *http.Request,
-) (c credentials, ok bool) {
-	if !s.limit.allow(clientKey(r), s.now()) {
-		writeError(w, http.StatusTooManyRequests,
-			"terlalu banyak percobaan, coba lagi sebentar")
-		return c, false
-	}
+// isJSON requires a JSON content type, answering when it is not.
+func isJSON(w http.ResponseWriter, r *http.Request) bool {
 	mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType,
 			"content-type harus application/json")
-		return c, false
+		return false
+	}
+	return true
+}
+
+// readJSON applies the rate limit and parses the body into v. On
+// failure it has already answered and returns false.
+func (s *Server) readJSON(
+	w http.ResponseWriter, r *http.Request, v any,
+) bool {
+	if !s.limit.allow(clientKey(r), s.now()) {
+		writeError(w, http.StatusTooManyRequests,
+			"terlalu banyak percobaan, coba lagi sebentar")
+		return false
+	}
+	if !isJSON(w, r) {
+		return false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&c); err != nil {
+	if err := dec.Decode(v); err != nil {
 		writeError(w, http.StatusBadRequest, "permintaan tidak valid")
+		return false
+	}
+	return true
+}
+
+// readCreds parses a username and password.
+func (s *Server) readCreds(
+	w http.ResponseWriter, r *http.Request,
+) (c credentials, ok bool) {
+	if !s.readJSON(w, r, &c) {
 		return c, false
 	}
 	c.Username = strings.ToLower(strings.TrimSpace(c.Username))
@@ -130,7 +164,7 @@ func (s *Server) startSession(
 		return
 	}
 	http.SetCookie(w, s.cookie(token, expires))
-	writeJSON(w, status, map[string]string{"username": u.Username})
+	writeJSON(w, status, bodyOf(u))
 }
 
 func (s *Server) cookie(value string, exp time.Time) *http.Cookie {
@@ -207,18 +241,27 @@ func (s *Server) userOf(r *http.Request) (store.User, error) {
 		r.Context(), hashToken(c.Value), s.now())
 }
 
-func (s *Server) me(w http.ResponseWriter, r *http.Request) {
+// require returns the logged-in user. When nobody is, it has
+// already answered and ok is false.
+func (s *Server) require(
+	w http.ResponseWriter, r *http.Request,
+) (u store.User, ok bool) {
 	u, err := s.userOf(r)
 	if errors.Is(err, store.ErrNoSession) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
+		return u, false
 	}
 	if err != nil {
 		fail(w, err)
-		return
+		return u, false
 	}
-	body := map[string]string{"username": u.Username}
-	writeJSON(w, http.StatusOK, body)
+	return u, true
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request) {
+	if u, ok := s.require(w, r); ok {
+		writeJSON(w, http.StatusOK, bodyOf(u))
+	}
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -233,16 +276,16 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// protect lets only logged-in users through.
+// protect lets only logged-in users with a permanent password
+// through.
 func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		_, err := s.userOf(r)
-		if errors.Is(err, store.ErrNoSession) {
-			writeError(w, http.StatusUnauthorized, "unauthorized")
+		u, ok := s.require(w, r)
+		if !ok {
 			return
 		}
-		if err != nil {
-			fail(w, err)
+		if u.MustChange {
+			writeError(w, http.StatusForbidden, "ganti password dulu")
 			return
 		}
 		next(w, r)
