@@ -28,7 +28,9 @@ func (s *Store) ProvinceLatest(
                                 o.region_id, o.observed_at, o.temp_c,
                                 o.humidity, o.wind_ms, o.rain_mm
                         FROM observations o
+                        JOIN sources s ON s.id = o.source_id
                         WHERE o.observed_at >= $1
+                                AND s.name = 'bmkg'
                         ORDER BY o.region_id, o.observed_at DESC
                 )
                 SELECT p.id, p.code, p.name, p.level, p.lat, p.lon,

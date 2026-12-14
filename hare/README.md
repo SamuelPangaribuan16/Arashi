@@ -9,7 +9,7 @@ Based on `workflow/stubgo@master`.
 ## Tentang
 
 Crawler dan REST API untuk Arashi, dashboard cuaca Indonesia. Data
-cuaca dari BMKG, NASA, dan OpenWeather disimpan di PostgreSQL.
+cuaca dari BMKG dan NASA POWER disimpan di PostgreSQL.
 
 ## Proses pembuatan
 
@@ -68,6 +68,16 @@ Skema `users` dan `sessions` dibuat otomatis oleh `Migrate`.
 Cookie sesi hanya terkirim bila halaman dan API sama-situs, jadi buka
 frontend lewat `http://localhost:5173` dan API di `localhost:8080`
 (bukan `127.0.0.1`).
+
+## NASA POWER
+
+Sumber kedua untuk perbandingan suhu, kelembapan, dan angin. Tanpa
+akun atau key. Koordinat tiap kota diambil dari respons BMKG (lokasi
+desa wakil), jadi NASA baru terisi setelah crawl BMKG. NASA diambil
+paling sering sekali sehari, `-nasa-days` hari ke belakang (bawaan 14,
+0 untuk mematikan). Nilainya harian menurut UTC, disimpan dengan sumber
+`nasa`, dan belum ditampilkan di web. Data terbaru terlambat sekitar
+2 hari.
 
 ## Catatan
 

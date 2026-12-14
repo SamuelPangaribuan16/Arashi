@@ -116,3 +116,47 @@ func TestObservations(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, none)
 }
+
+// TestNASAKeptApart tests that NASA rows never show as BMKG data, and
+// that seeding again keeps coordinates.
+func TestNASAKeptApart(t *testing.T) {
+	s, ctx := newTestStore(t)
+	prov := Region{Code: "31", Name: "DKI", Level: LevelProvince}
+	pid, err := s.UpsertRegion(ctx, prov)
+	require.NoError(t, err)
+	city := Region{Code: "31.71", Name: "Jakpus",
+		Level: LevelCity, ParentID: &pid}
+	cid, err := s.UpsertRegion(ctx, city)
+	require.NoError(t, err)
+
+	require.NoError(t, s.SetLocation(ctx, cid, -6.17, 106.81))
+	_, err = s.UpsertRegion(ctx, city)
+	require.NoError(t, err)
+	rs, err := s.ListRegions(ctx, LevelCity)
+	require.NoError(t, err)
+	require.NotNil(t, rs[0].Lat)
+	assert.InDelta(t, -6.17, *rs[0].Lat, 0.0001)
+
+	t0 := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	for _, o := range []Observation{
+		{Source: "bmkg", ObservedAt: t0, TempC: ptr(30)},
+		{Source: "nasa", ObservedAt: t0.Add(time.Hour),
+			TempC: ptr(10)},
+	} {
+		o.RegionID = cid
+		require.NoError(t, s.SaveObservation(ctx, o))
+	}
+
+	all, err := s.LatestByLevel(ctx, LevelCity)
+	require.NoError(t, err)
+	cs, err := s.CitiesLatest(ctx, "31", t0)
+	require.NoError(t, err)
+	ps, err := s.ProvinceLatest(ctx, t0)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	require.Len(t, cs, 1)
+	require.Len(t, ps, 1)
+	assert.Equal(t, "bmkg", all[0].Source)
+	assert.Equal(t, "bmkg", cs[0].Source)
+	assert.InDelta(t, 30, *ps[0].TempC, 0.01)
+}

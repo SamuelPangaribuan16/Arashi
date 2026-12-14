@@ -32,6 +32,9 @@ func main() {
 	every := flag.Duration("every", 0,
 		"Crawl repeatedly at this interval, e.g. 6h. "+
 			"Zero crawls once.")
+	nasaDays := flag.Int("nasa-days", 14,
+		"Days of NASA POWER data to fetch, once a day at most. "+
+			"Zero disables.")
 	origin := flag.String("origin", "http://localhost:5173",
 		"Frontend origin allowed by CORS.")
 	secure := flag.Bool("secure-cookie", false,
@@ -48,7 +51,8 @@ func main() {
 		os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(ctx, *dsn, *seed, *listen, *every,
+	if err := run(ctx, *dsn, *listen,
+		crawlOpts{*seed, *every, *nasaDays},
 		webOpts{*origin, *secure}); err != nil {
 		slog.Error("hare failed", "err", err)
 		os.Exit(1)
@@ -57,8 +61,8 @@ func main() {
 
 // run opens the store, then either serves the API or crawls once.
 func run(
-	ctx context.Context, dsn, seedPath, listen string,
-	every time.Duration, web webOpts,
+	ctx context.Context, dsn, listen string,
+	job crawlOpts, web webOpts,
 ) error {
 	if dsn == "" {
 		return errors.New("no DSN: set -dsn or $ARASHI_DSN")
@@ -73,11 +77,11 @@ func run(
 	}
 
 	if listen == "" {
-		return crawl(ctx, st, seedPath, every)
+		return crawl(ctx, st, job)
 	}
-	if every > 0 {
+	if job.every > 0 {
 		go func() {
-			err := crawl(ctx, st, seedPath, every)
+			err := crawl(ctx, st, job)
 			if err != nil {
 				slog.Error("crawler stopped", "err", err)
 			}
@@ -86,12 +90,28 @@ func run(
 	return serve(ctx, st, listen, web)
 }
 
-// crawl seeds regions and crawls BMKG, once or every interval.
+// crawlOpts configures what is crawled and how often.
+type crawlOpts struct {
+	seed     string
+	every    time.Duration
+	nasaDays int
+}
+
+// nasaDue reports whether to crawl NASA now: it is enabled, hare is
+// not being stopped, and the last run was a day ago or more.
+func nasaDue(
+	ctx context.Context, job crawlOpts, last time.Time,
+) bool {
+	return job.nasaDays > 0 && ctx.Err() == nil &&
+		time.Since(last) >= 24*time.Hour
+}
+
+// crawl seeds regions and crawls BMKG, once or every interval, then
+// NASA if a day has passed since its last run.
 func crawl(
-	ctx context.Context, st *store.Store, seedPath string,
-	every time.Duration,
+	ctx context.Context, st *store.Store, job crawlOpts,
 ) error {
-	f, err := os.Open(seedPath)
+	f, err := os.Open(job.seed)
 	if err != nil {
 		return err
 	}
@@ -112,17 +132,29 @@ func crawl(
 		Store:  st,
 		Cities: cities,
 	}
+	n := &crawler.NASA{
+		Source: source.NewNASAClient(),
+		Store:  st,
+		Days:   job.nasaDays,
+	}
+	var lastNASA time.Time
 	for {
 		slog.Info("crawl start")
 		err := c.Run(ctx)
 		slog.Info("crawl done")
-		if every <= 0 {
+		if nasaDue(ctx, job, lastNASA) {
+			lastNASA = time.Now()
+			slog.Info("nasa crawl start")
+			err = errors.Join(err, n.Run(ctx))
+			slog.Info("nasa crawl done")
+		}
+		if job.every <= 0 {
 			return err
 		}
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-time.After(every):
+		case <-time.After(job.every):
 		}
 	}
 }

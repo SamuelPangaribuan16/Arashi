@@ -25,6 +25,7 @@ func (s *Store) CitiesLatest(
                 JOIN sources s ON s.id = o.source_id
                 WHERE p.code = $1 AND p.level = 'province'
                         AND c.level = 'city' AND o.observed_at >= $2
+                        AND s.name = 'bmkg'
                 ORDER BY c.id, o.observed_at DESC`,
 		province, since.UTC())
 	if err != nil {

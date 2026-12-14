@@ -94,12 +94,22 @@ func (s *Store) UpsertRegion(
 			name = EXCLUDED.name,
 			level = EXCLUDED.level,
 			parent_id = EXCLUDED.parent_id,
-			lat = EXCLUDED.lat,
-			lon = EXCLUDED.lon
+			lat = COALESCE(EXCLUDED.lat, regions.lat),
+			lon = COALESCE(EXCLUDED.lon, regions.lon)
 		RETURNING id`,
 		r.Code, r.Name, r.Level, r.ParentID, r.Lat, r.Lon,
 	).Scan(&id)
 	return id, err
+}
+
+// SetLocation stores the coordinates of a region.
+func (s *Store) SetLocation(
+	ctx context.Context, id int, lat, lon float64,
+) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE regions SET lat = $2, lon = $3 WHERE id = $1`,
+		id, lat, lon)
+	return err
 }
 
 // ListRegions returns regions of a level, ordered by code. An empty
@@ -195,7 +205,7 @@ type Latest struct {
 	District   string
 }
 
-// LatestByLevel returns the newest observation per region of a level,
+// LatestByLevel returns the newest BMKG reading per region of a level,
 // for map display. Regions without observations are omitted.
 func (s *Store) LatestByLevel(
 	ctx context.Context, level string,
@@ -210,7 +220,7 @@ func (s *Store) LatestByLevel(
 		FROM observations o
 		JOIN regions r ON r.id = o.region_id
 		JOIN sources s ON s.id = o.source_id
-		WHERE r.level = $1
+		WHERE r.level = $1 AND s.name = 'bmkg'
 		ORDER BY r.id, o.observed_at DESC`, level)
 	if err != nil {
 		return nil, err

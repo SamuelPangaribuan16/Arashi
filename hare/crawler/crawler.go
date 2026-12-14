@@ -110,10 +110,16 @@ type Saver interface {
 	SaveObservation(ctx context.Context, o store.Observation) error
 }
 
+// Writer stores what a BMKG crawl learns about a city.
+type Writer interface {
+	Saver
+	SetLocation(ctx context.Context, id int, lat, lon float64) error
+}
+
 // Crawler crawls every city once per Run.
 type Crawler struct {
 	Source Fetcher
-	Store  Saver
+	Store  Writer
 	Cities []City
 	Now    func() time.Time // defaults to time.Now
 }
@@ -172,6 +178,13 @@ func (c *Crawler) one(ctx context.Context, city City) error {
 	e, at, ok := nearest(resp.Entries(), c.now())
 	if !ok {
 		return errors.New("no usable forecast slot")
+	}
+	// BMKG tells where the village is; NASA is asked for that point.
+	if l := resp.Location; l.Lat != 0 || l.Lon != 0 {
+		err := c.Store.SetLocation(ctx, city.RegionID, l.Lat, l.Lon)
+		if err != nil {
+			return err
+		}
 	}
 	return c.Store.SaveObservation(ctx, store.Observation{
 		RegionID:   city.RegionID,

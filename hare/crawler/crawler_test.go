@@ -21,7 +21,7 @@ const seedCSV = `code,name,level,parent,adm4
 `
 
 const respJSON = `{"lokasi":{"adm4":"31.71.01.1001","desa":"Gambir",
- "kecamatan":"Gambir"},
+ "kecamatan":"Gambir","lat":-6.17,"lon":106.81},
 "data":[{"cuaca":[[
 {"utc_datetime":"2026-12-10 06:00:00","t":30,"hu":70,
  "ws":36,"tp":0.5,"weather_desc":"Hujan"},
@@ -54,6 +54,17 @@ func (f fakeSource) Fetch(
 
 type fakeSaver struct {
 	got []store.Observation
+	loc map[int][2]float64
+}
+
+func (f *fakeSaver) SetLocation(
+	_ context.Context, id int, lat, lon float64,
+) error {
+	if f.loc == nil {
+		f.loc = make(map[int][2]float64)
+	}
+	f.loc[id] = [2]float64{lat, lon}
+	return nil
 }
 
 func (f *fakeSaver) SaveObservation(
@@ -117,6 +128,7 @@ func TestRun(t *testing.T) {
 	assert.Equal(t, "Gambir", o.District)
 	assert.InDelta(t, 5.0, *o.WindMS, 0.001)
 	assert.Equal(t, 9, o.ObservedAt.Hour())
+	assert.Equal(t, [2]float64{-6.17, 106.81}, saver.loc[7])
 }
 
 // TestRealSeed tests the committed seed file for consistency.

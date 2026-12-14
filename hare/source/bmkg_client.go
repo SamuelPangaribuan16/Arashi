@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"sync"
 	"time"
 )
 
@@ -15,7 +14,7 @@ import (
 const DefaultBMKGURL = "https://api.bmkg.go.id" +
 	"/publik/prakiraan-cuaca"
 
-// UserAgent identifies this crawler to BMKG.
+// UserAgent identifies this crawler.
 const UserAgent = "arashi/0.1"
 
 // ErrNotFound means BMKG has no forecast for the region code.
@@ -27,8 +26,7 @@ type BMKGClient struct {
 	HTTP     *http.Client
 	Interval time.Duration
 
-	mu   sync.Mutex
-	last time.Time
+	gate throttle
 }
 
 // NewBMKGClient returns a client limited to 50 requests per minute;
@@ -41,29 +39,11 @@ func NewBMKGClient() *BMKGClient {
 	}
 }
 
-// wait reserves the next request slot and blocks until it arrives.
-func (c *BMKGClient) wait(ctx context.Context) error {
-	c.mu.Lock()
-	next := c.last.Add(c.Interval)
-	if now := time.Now(); next.Before(now) {
-		next = now
-	}
-	c.last = next
-	c.mu.Unlock()
-
-	select {
-	case <-time.After(time.Until(next)):
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 // Fetch gets the forecast of one adm4 (village) code.
 func (c *BMKGClient) Fetch(
 	ctx context.Context, adm4 string,
 ) (*BMKGResponse, error) {
-	if err := c.wait(ctx); err != nil {
+	if err := c.gate.wait(ctx, c.Interval); err != nil {
 		return nil, err
 	}
 
