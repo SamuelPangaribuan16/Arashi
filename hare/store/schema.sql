@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS sources (
 	name TEXT NOT NULL UNIQUE
 );
 
+-- Older versions used up sequence values on every save. Rewind to the
+-- highest id in use so that a new source can still be added.
+SELECT setval('sources_id_seq', max(id)) FROM sources;
+
 CREATE TABLE IF NOT EXISTS regions (
 	id        SERIAL PRIMARY KEY,
 	code      TEXT NOT NULL UNIQUE,          -- BMKG adm code, e.g. 31, 31.71

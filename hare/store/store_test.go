@@ -160,3 +160,32 @@ func TestNASAKeptApart(t *testing.T) {
 	assert.Equal(t, "bmkg", cs[0].Source)
 	assert.InDelta(t, 30, *ps[0].TempC, 0.01)
 }
+
+// TestSourceSequence tests that saving again for a known source takes
+// no new source id, and that Migrate rewinds a used up sequence.
+func TestSourceSequence(t *testing.T) {
+	s, ctx := newTestStore(t)
+	cid, err := s.UpsertRegion(ctx, Region{
+		Code: "31.71", Name: "Jakarta Pusat", Level: LevelCity})
+	require.NoError(t, err)
+	o := Observation{
+		RegionID: cid, Source: "bmkg", ObservedAt: time.Now()}
+	last := func() (n int) {
+		require.NoError(t, s.db.QueryRowContext(ctx,
+			`SELECT last_value FROM sources_id_seq`).Scan(&n))
+		return n
+	}
+
+	require.NoError(t, s.SaveObservation(ctx, o))
+	first := last()
+	require.NoError(t, s.SaveObservation(ctx, o))
+	assert.Equal(t, first, last())
+
+	_, err = s.db.ExecContext(ctx,
+		`SELECT setval('sources_id_seq', 32767)`)
+	require.NoError(t, err)
+	require.NoError(t, s.SaveObservation(ctx, o))
+	require.NoError(t, s.Migrate(ctx))
+	o.Source = "nasa"
+	assert.NoError(t, s.SaveObservation(ctx, o))
+}

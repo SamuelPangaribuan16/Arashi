@@ -139,6 +139,24 @@ func (s *Store) ListRegions(
 	return out, rows.Err()
 }
 
+// sourceID returns the id of a source, creating it on first use. It
+// looks before inserting: an upsert takes a new sequence value on
+// every call, even on conflict, and sources.id is only a SMALLINT.
+func sourceID(
+	ctx context.Context, tx *sql.Tx, name string,
+) (id int, err error) {
+	err = tx.QueryRowContext(ctx,
+		`SELECT id FROM sources WHERE name = $1`, name).Scan(&id)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return id, err
+	}
+	err = tx.QueryRowContext(ctx, `
+		INSERT INTO sources (name) VALUES ($1)
+		ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+		RETURNING id`, name).Scan(&id)
+	return id, err
+}
+
 // SaveObservation stores an observation. The source is created on
 // demand. A repeated (region, source, time) overwrites the earlier
 // values, so re-crawling is idempotent.
@@ -154,11 +172,8 @@ func (s *Store) SaveObservation(
 	}
 	defer tx.Rollback()
 
-	var sid int
-	if err := tx.QueryRowContext(ctx, `
-		INSERT INTO sources (name) VALUES ($1)
-		ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
-		RETURNING id`, o.Source).Scan(&sid); err != nil {
+	sid, err := sourceID(ctx, tx, o.Source)
+	if err != nil {
 		return err
 	}
 
