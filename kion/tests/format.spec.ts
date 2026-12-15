@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmt, wib } from '../src/format';
+import { dayLabel, fmt, wib, wibHour } from '../src/format';
 
 describe('fmt', () => {
 	it('shows one decimal and the unit', () => {
@@ -21,5 +21,22 @@ describe('wib', () => {
 
 	it('survives garbage', () => {
 		expect(wib('nope')).toBe('–');
+	});
+});
+
+describe('dayLabel', () => {
+	it('names the weekday and date in Jakarta time', () => {
+		expect(dayLabel('2026-12-16')).toMatch(/Rab.*16/);
+	});
+
+	it('hands back what it cannot read', () => {
+		expect(dayLabel('besok')).toBe('besok');
+	});
+});
+
+describe('wibHour', () => {
+	it('counts hours in Jakarta time', () => {
+		expect(wibHour('2026-12-15T17:00:00Z')).toBe(0);
+		expect(wibHour('2026-12-15T09:00:00Z')).toBe(16);
 	});
 });

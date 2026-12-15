@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
 	ATTRIBUTION,
@@ -11,10 +11,8 @@ import { ApiError } from './api';
 import type { CityItem, ProvinceItem } from './api';
 import { EMPTY, mergeWeather } from './geo';
 import { useSession } from './auth';
-import { wib } from './format';
 import Legend from './Legend';
-import Logo from './Logo';
-import SearchBox from './SearchBox';
+import Header from './Header';
 import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
 import WeatherMap from './WeatherMap';
 
@@ -55,46 +53,6 @@ function useMapData(code?: string) {
 	};
 }
 
-interface HeaderProps {
-	provinces?: ProvinceItem[];
-	updated?: string;
-	username?: string;
-	isAdmin: boolean;
-	onPick: (_code: string) => void;
-	onLogout: () => void;
-}
-
-const NAV = 'text-sm text-cyan-300 hover:underline';
-
-function Header(p: HeaderProps) {
-	return (
-		<header className="flex items-center gap-4 bg-slate-900 px-4
-			py-2 text-white">
-			<h1 className="flex items-center gap-2 text-lg font-bold">
-				<Logo />
-				Arashi
-			</h1>
-			<SearchBox items={p.provinces ?? []} onPick={p.onPick} />
-			<p className="ml-auto text-xs text-slate-300">
-				Prakiraan cuaca BMKG
-				{p.updated && ` · diperbarui ${wib(p.updated)}`}
-			</p>
-			{p.isAdmin && (
-				<Link to="/admin" className={NAV}>Kelola pengguna</Link>
-			)}
-			<Link to="/password" className={NAV}>Ganti password</Link>
-			<span className="text-sm text-slate-200">{p.username}</span>
-			<button
-				className="rounded-lg border border-slate-600 px-3 py-1
-					text-sm text-slate-200 hover:bg-slate-800"
-				onClick={p.onLogout}
-			>
-				Keluar
-			</button>
-		</header>
-	);
-}
-
 function Status({ failed, loading }: Record<string, boolean>) {
 	if (failed) {
 		return (
@@ -114,7 +72,6 @@ interface AsideProps {
 	province?: ProvinceItem;
 	provinces?: ProvinceItem[];
 	cities?: CityItem[];
-	city: string | null;
 	failed: boolean;
 	loading: boolean;
 	onPick: (_code: string) => void;
@@ -132,40 +89,24 @@ function Aside(p: AsideProps) {
 				<ProvinceList items={p.provinces} onPick={p.onPick} />
 			)}
 			{p.code && p.cities && (
-				<CityList
-					items={p.cities}
-					selected={p.city}
-					onPick={p.onPick}
-				/>
+				<CityList items={p.cities} onPick={p.onPick} />
 			)}
 		</aside>
 	);
 }
 
-/** Selected city; outside a province, picking opens a province. */
-function useSelect(code?: string) {
+/** Picking opens a province, or the city view inside a province. */
+function useOpen(code?: string) {
 	const navigate = useNavigate();
-	const [city, setCity] = useState<string | null>(null);
-
-	useEffect(() => {
-		setCity(null);
-	}, [code]);
-
-	const select = (c: string) => {
-		if (code) {
-			setCity(c === city ? null : c);
-		} else {
-			navigate(`/provinsi/${c}`);
-		}
-	};
-	const open = (c: string) => navigate(`/provinsi/${c}`);
-	return { city, select, open };
+	return (c: string) => navigate(
+		code ? `/provinsi/${code}/kabupaten/${c}` : `/provinsi/${c}`);
 }
 
 /** National map, or the cities of one province when :code is set. */
 export default function MapPage() {
 	const { code } = useParams();
-	const { city, select, open } = useSelect(code);
+	const navigate = useNavigate();
+	const pick = useOpen(code);
 	const d = useMapData(code);
 	const session = useSession(d.unauthorized);
 	const list = d.provinces?.data;
@@ -179,7 +120,7 @@ export default function MapPage() {
 				updated={province?.observed_at}
 				username={session.username}
 				isAdmin={session.isAdmin}
-				onPick={open}
+				onPick={(c) => navigate(`/provinsi/${c}`)}
 				onLogout={session.logout}
 			/>
 			<div className="flex min-h-0 flex-1">
@@ -187,8 +128,8 @@ export default function MapPage() {
 					<WeatherMap
 						data={d.data}
 						fitKey={code ?? 'national'}
-						selected={city}
-						onSelect={select}
+						selected={null}
+						onSelect={pick}
 					/>
 					<div className="absolute bottom-3 left-3 z-[1000]">
 						<Legend />
@@ -199,10 +140,9 @@ export default function MapPage() {
 					province={province}
 					provinces={list}
 					cities={d.cities?.data}
-					city={city}
 					failed={d.failed}
 					loading={d.loading}
-					onPick={select}
+					onPick={pick}
 				/>
 			</div>
 			<footer className="border-t border-slate-200 bg-white px-4

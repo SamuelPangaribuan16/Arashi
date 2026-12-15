@@ -33,12 +33,20 @@ vi.mock('leaflet', () => {
 		latLngToContainerPoint: () => ({ x: 0, y: 0 }),
 		attributionControl: { addAttribution() {} },
 	};
+	const box = { isValid: () => false, extend() {} };
 	return {
 		map: () => m,
-		geoJSON: layer,
+		geoJSON: () => {
+			const o = layer();
+			o.addTo = () => o;
+			o.getBounds = () => box;
+			return o;
+		},
 		layerGroup: layer,
 		marker: layer,
 		divIcon: () => ({}),
+		tileLayer: layer,
+		control: { layers: layer },
 	};
 });
 
@@ -64,8 +72,68 @@ const CITIES = {
 	attribution: ATTR,
 	data: [
 		{ ...base, code: '31.71', name: 'Jakarta Pusat',
-			condition: 'Hujan Ringan', temp_c: 30,
+			condition: 'Hujan Ringan', temp_c: 30, points: 1,
 			village: 'Menteng', district: 'Menteng' },
+		{ ...base, code: '31.73', name: 'Jakarta Barat',
+			condition: 'Berawan', temp_c: 28, points: 3,
+			village: '', district: '' },
+	],
+};
+
+const DETAIL = {
+	attribution: ATTR,
+	data: {
+		city: { ...CITIES.data[1], temp_c: 28.4,
+			condition: 'Hujan Lebat' },
+		points: [
+			{ ...base, code: '31.73.01.1001', village: 'Kebon Jeruk',
+				district: 'Kebon Jeruk', lat: -6.19, lon: 106.77,
+				condition: 'Berawan', temp_c: 27.1 },
+			{ ...base, code: '31.73.02.1001', village: 'Cengkareng',
+				district: 'Cengkareng', lat: -6.15, lon: 106.73,
+				condition: 'Hujan Lebat', temp_c: 29.7 },
+		],
+	},
+};
+
+const FORECAST = {
+	attribution: ATTR,
+	data: {
+		days: [
+			{ date: '2026-12-16', temp_min: 25.2, temp_max: 30.4,
+				rain_mm: 4.5, condition: 'Hujan Sedang', slots: 8 },
+			{ date: '2026-12-17', temp_min: 26, temp_max: 31,
+				rain_mm: 0, condition: 'Cerah Berawan', slots: 8 },
+		],
+		slots: [
+			{ ...base, time: '2026-12-15T17:00:00Z', temp_c: 26,
+				condition: 'Berawan', points: [
+					{ code: '31.73.01.1001', temp_c: 25,
+						rain_mm: 0, condition: 'Berawan' },
+				] },
+			{ ...base, time: '2026-12-15T20:00:00Z', temp_c: 28,
+				condition: 'Hujan Sedang', points: [
+					{ code: '31.73.01.1001', temp_c: 27,
+						rain_mm: 2, condition: 'Hujan Sedang' },
+				] },
+		],
+	},
+};
+
+const NEAREST = {
+	data: {
+		point: { ...DETAIL.data.points[0] },
+		city: { code: '31.73', name: 'Jakarta Barat' },
+		province: { code: '31', name: 'DKI Jakarta' },
+		distance_km: 3.4,
+	},
+};
+
+const PLACES = {
+	attribution: '© OpenStreetMap contributors',
+	data: [
+		{ name: 'Kebon Jeruk, Jakarta Barat', lat: -6.19, lon: 106.77,
+			kind: 'suburb' },
 	],
 };
 
@@ -108,6 +176,27 @@ function fakeFetch(url: string, init?: Init) {
 	}
 	if (url.endsWith('/api/v1/provinces')) {
 		return reply(PROVINCES);
+	}
+	if (url.includes('/api/v1/search?q=zzzz')) {
+		return reply({ attribution: PLACES.attribution, data: [] });
+	}
+	if (url.includes('/api/v1/search')) {
+		return reply(PLACES);
+	}
+	if (url.includes('/api/v1/nearest?lat=48')) {
+		return reply({ error: 'koordinat di luar wilayah Indonesia' }, 400);
+	}
+	if (url.includes('/api/v1/nearest')) {
+		return reply(NEAREST);
+	}
+	if (url.includes('/api/v1/cities/31.73/forecast')) {
+		return reply(FORECAST);
+	}
+	if (url.includes('/api/v1/cities/31.99/')) {
+		return reply({ error: 'tidak ada data' }, 404);
+	}
+	if (url.includes('/api/v1/cities/')) {
+		return reply(DETAIL);
 	}
 	if (url.includes('/api/v1/provinces/')) {
 		return reply(CITIES);
@@ -158,20 +247,67 @@ describe('App', () => {
 			.toBeInTheDocument();
 	});
 
-	it('shows city details when one is picked', async () => {
+	it('opens the city view when a city is picked', async () => {
 		renderAt('/provinsi/31');
-		await userEvent.click(await screen.findByText('Jakarta Pusat'));
-		expect(screen.getByText('Hujan Ringan')).toBeInTheDocument();
-		expect(screen.getByText(/Kelembapan 72.7 %/))
+		await userEvent.click(await screen.findByText('Jakarta Barat'));
+		expect(await screen.findByText('← Kembali ke provinsi'))
+			.toBeInTheDocument();
+		// each point is a card, and a button for the chart
+		expect(screen.getAllByText('Kebon Jeruk')).toHaveLength(2);
+		expect(screen.getAllByText('Cengkareng')).toHaveLength(2);
+		expect(screen.getAllByText('Hujan Lebat').length)
+			.toBeGreaterThan(0);
+		expect(screen.getByText(/rata-rata dari 2 titik/))
+			.toBeInTheDocument();
+		expect(screen.getByText(ATTR)).toBeInTheDocument();
+	});
+
+	it('shows the next days and switches to one point', async () => {
+		renderAt('/provinsi/31/kabupaten/31.73');
+		expect(await screen.findByText('Prakiraan 3 hari'))
+			.toBeInTheDocument();
+		expect(screen.getByText('25–30°C')).toBeInTheDocument();
+		expect(screen.getByText('Hujan Sedang')).toBeInTheDocument();
+		expect(screen.getByRole('img', { name: /Grafik/ }))
+			.toBeInTheDocument();
+		const tabs = screen.getByRole('button', { name: 'Rata-rata' })
+			.parentElement as HTMLElement;
+		await userEvent.click(
+			within(tabs).getByRole('button', { name: 'Kebon Jeruk' }));
+		expect(screen.getByRole('img', { name: /Grafik/ }))
 			.toBeInTheDocument();
 	});
 
-	it('names the village a city forecast is for', async () => {
+	it('still shows the city when it has no forecast', async () => {
+		renderAt('/provinsi/31/kabupaten/31.99');
+		expect(await screen.findByText(/Belum ada data/))
+			.toBeInTheDocument();
+		expect(screen.queryByText('Prakiraan 3 hari')).toBeNull();
+	});
+
+	it('says how many points a city averages', async () => {
+		renderAt('/provinsi/31');
+		expect(await screen.findByText('rata-rata 3 titik'))
+			.toBeInTheDocument();
+	});
+
+	it('names the village of a city with a single point', async () => {
 		renderAt('/provinsi/31');
 		expect(await screen.findByText('Menteng, Kec. Menteng'))
 			.toBeInTheDocument();
-		await userEvent.click(screen.getByText('Jakarta Pusat'));
-		expect(screen.getByText(/desa\/kelurahan Menteng/))
+	});
+
+	it('says so when a city has no data yet', async () => {
+		renderAt('/provinsi/31/kabupaten/31.99');
+		expect(await screen.findByText(/Belum ada data/))
+			.toBeInTheDocument();
+	});
+
+	it('goes back from the city view to the province', async () => {
+		renderAt('/provinsi/31/kabupaten/31.73');
+		await userEvent.click(
+			await screen.findByText('← Kembali ke provinsi'));
+		expect(await screen.findByText('← Seluruh Indonesia'))
 			.toBeInTheDocument();
 	});
 
@@ -179,10 +315,57 @@ describe('App', () => {
 		renderAt('/');
 		await screen.findByText('Jawa Timur');
 		await userEvent.type(
-			screen.getByLabelText('Cari provinsi'), 'jakar');
+			screen.getByLabelText('Cari provinsi atau tempat'), 'jakar');
 		const list = screen.getByRole('listbox');
 		await userEvent.click(within(list).getByText('DKI Jakarta'));
 		expect(await screen.findByText('Jakarta Pusat'))
+			.toBeInTheDocument();
+	});
+
+	it('looks up a place and opens the nearest point', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi atau tempat'),
+			'kebon jeruk{Enter}');
+		await userEvent.click(
+			await screen.findByText('Kebon Jeruk, Jakarta Barat'));
+		expect(await screen.findByText(/Titik prakiraan terdekat/))
+			.toBeInTheDocument();
+		expect(screen.getByRole('status'))
+			.toHaveTextContent(/Kebon Jeruk.*Kebon Jeruk, \d+\.\d km/);
+	});
+
+	it('goes to the nearest point of a pair of coordinates', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi atau tempat'),
+			'-6.19, 106.77{Enter}');
+		expect(await screen.findByText(/Titik prakiraan terdekat/))
+			.toBeInTheDocument();
+		expect(fetch).toHaveBeenCalledWith(
+			expect.stringContaining('nearest?lat=-6.19&lon=106.77'),
+			expect.anything());
+	});
+
+	it('explains a spot outside Indonesia', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi atau tempat'),
+			'48.8, 2.3{Enter}');
+		expect(await screen.findByRole('alert')).toHaveTextContent(
+			'koordinat di luar wilayah Indonesia');
+	});
+
+	it('says so when no place matches', async () => {
+		renderAt('/');
+		await screen.findByText('Jawa Timur');
+		await userEvent.type(
+			screen.getByLabelText('Cari provinsi atau tempat'),
+			'zzzz{Enter}');
+		expect(await screen.findByText('Tempat tidak ditemukan'))
 			.toBeInTheDocument();
 	});
 
@@ -190,7 +373,7 @@ describe('App', () => {
 		renderAt('/');
 		await screen.findByText('Jawa Timur');
 		await userEvent.type(
-			screen.getByLabelText('Cari provinsi'), 'zzz');
+			screen.getByLabelText('Cari provinsi atau tempat'), 'zzz');
 		expect(screen.getByText('Tidak ditemukan'))
 			.toBeInTheDocument();
 	});

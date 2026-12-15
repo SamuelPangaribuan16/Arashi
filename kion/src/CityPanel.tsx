@@ -1,0 +1,111 @@
+import { Link } from 'react-router-dom';
+import type { CityDetail, Forecast, PointItem } from './api';
+import ForecastPanel from './ForecastPanel';
+import { fmt, wib } from './format';
+import { FAR_KM } from './place';
+import { Metric } from './Sidebar';
+
+function Point({ p, hit }: { p: PointItem; hit: boolean }) {
+	return (
+		<li className={hit ? 'bg-amber-50 px-4 py-3 text-sm'
+			: 'px-4 py-3 text-sm'}>
+			<p className="font-semibold">{p.village || p.code}</p>
+			<p className="text-xs text-slate-500">
+				{p.district && `Kec. ${p.district}`}
+			</p>
+			<p className="mt-1">
+				<b>{fmt(p.temp_c, '°C')}</b> · {p.condition || '–'}
+			</p>
+			<p className="text-slate-700">
+				Kelembapan {fmt(p.humidity, '%')} · Angin{' '}
+				{fmt(p.wind_ms, 'm/s')} · Hujan {fmt(p.rain_mm, 'mm')}
+			</p>
+			<p className="text-xs text-slate-500">
+				Prakiraan untuk {wib(p.observed_at)}
+			</p>
+		</li>
+	);
+}
+
+/** How the page was reached: from a search for a place. */
+export interface Found {
+	name: string;
+	village: string;
+	km: number;
+	code: string;
+}
+
+function FoundNote({ found }: { found: Found }) {
+	return (
+		<p role="status" className="mt-2 rounded-lg bg-amber-50 p-2
+			text-xs text-slate-700">
+			Titik prakiraan terdekat dari <b>{found.name}</b>:{' '}
+			<b>{found.village}</b>, {found.km.toFixed(1)} km.
+			{found.km > FAR_KM && ' Cukup jauh, jadi angkanya mungkin '
+				+ 'kurang mewakili tempat itu.'}
+		</p>
+	);
+}
+
+interface Props {
+	province: string;
+	detail: CityDetail;
+	forecast?: Forecast;
+	found?: Found;
+}
+
+/** The city's average, then each of its forecast points. */
+export default function CityPanel(
+	{ province, detail, forecast, found }: Props,
+) {
+	const c = detail.city;
+	const n = detail.points.length;
+	return (
+		<>
+			<div className="border-b border-slate-200 p-4">
+				<Link to={`/provinsi/${province}`}
+					className="text-sm text-cyan-700">
+					← Kembali ke provinsi
+				</Link>
+				<h2 className="mt-1 text-xl font-bold">{c.name}</h2>
+				{found && <FoundNote found={found} />}
+				<p className="mt-3 text-5xl font-bold">
+					{c.temp_c?.toFixed(1) ?? '–'}
+					<sup className="text-xl font-semibold">°C</sup>
+				</p>
+				<p className="text-sm font-medium">
+					{c.condition || '–'}
+				</p>
+				<p className="text-xs text-slate-500">
+					{n > 0
+						? `rata-rata dari ${n} titik; kondisi diambil `
+							+ 'yang terburuk'
+						: 'belum ada titik prakiraan'}
+				</p>
+				<div className="mt-3 grid grid-cols-3 gap-2">
+					<Metric label="Kelembapan"
+						value={fmt(c.humidity, '%')} />
+					<Metric label="Curah hujan"
+						value={fmt(c.rain_mm, 'mm')} />
+					<Metric label="Angin"
+						value={fmt(c.wind_ms, 'm/s')} />
+				</div>
+			</div>
+			{forecast && forecast.slots.length > 0 && (
+				<ForecastPanel
+					forecast={forecast}
+					points={detail.points}
+				/>
+			)}
+			<ul className="divide-y divide-slate-200">
+				{detail.points.map((p) => (
+					<Point
+						key={p.code}
+						p={p}
+						hit={p.code === found?.code}
+					/>
+				))}
+			</ul>
+		</>
+	);
+}

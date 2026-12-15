@@ -16,3 +16,20 @@ export function wib(iso: string): string {
 	}).format(d);
 	return `${s} WIB`;
 }
+
+/** "Sel 16" for a date such as "2026-12-16", in Jakarta time. */
+export function dayLabel(date: string): string {
+	const d = new Date(`${date}T12:00:00+07:00`);
+	if (Number.isNaN(d.getTime())) {
+		return date;
+	}
+	return new Intl.DateTimeFormat('id-ID', {
+		weekday: 'short', day: 'numeric', timeZone: 'Asia/Jakarta',
+	}).format(d);
+}
+
+/** Hour of an instant in Jakarta time, 0 to 23. */
+export function wibHour(iso: string): number {
+	const d = new Date(iso);
+	return (d.getUTCHours() + 7) % 24;
+}

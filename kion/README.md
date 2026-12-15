@@ -10,7 +10,8 @@ Based on `workflow/stubreact@master`.
 
 Frontend Arashi: peta cuaca Indonesia. Peta nasional mewarnai tiap
 provinsi menurut suhu; klik provinsi untuk melihat kota/kabupatennya,
-klik kota untuk detail (kondisi, kelembapan, angin, hujan). Data dari
+klik kota/kabupaten untuk halaman satelit dengan 3 titik prakiraan,
+prakiraan 3 hari, dan pencarian tempat. Data dari
 REST API `hare`.
 
 Angka provinsi adalah **rata-rata kota/kabupaten** (BMKG tidak punya data
@@ -54,6 +55,8 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
 - [x] Peta nasional per provinsi, klik ke kota, detail kota
 - [x] Atribusi BMKG
 - [x] Login, daftar, ganti password, halaman admin
+- [x] Halaman kabupaten: peta satelit, 3 titik, prakiraan 3 hari
+- [x] Latar peta (Peta OpenStreetMap, Satelit Esri) dan pencarian tempat
 - [ ] Tampilan perbandingan BMKG dan NASA
 - [ ] Tampilan mobile
 

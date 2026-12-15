@@ -22,7 +22,55 @@ export interface CityItem extends Weather {
 	/** Desa/kelurahan the forecast is for; empty when unknown. */
 	village: string;
 	district: string;
+	/** How many forecast points were averaged. */
+	points: number;
 	observed_at: string;
+}
+
+/** One forecast point (a village) of a city. */
+export interface PointItem extends Weather {
+	code: string;
+	village: string;
+	district: string;
+	lat: number | null;
+	lon: number | null;
+	condition: string;
+	observed_at: string;
+}
+
+export interface CityDetail {
+	city: CityItem;
+	points: PointItem[];
+}
+
+/** What one point says about a forecast slot. */
+export interface SlotPoint {
+	code: string;
+	temp_c: number | null;
+	rain_mm: number | null;
+	condition: string;
+}
+
+/** One forecast time of a city: the average, and each point. */
+export interface Slot extends Weather {
+	time: string;
+	condition: string;
+	points: SlotPoint[];
+}
+
+/** One day (in WIB) of a forecast. */
+export interface Day {
+	date: string;
+	temp_min: number | null;
+	temp_max: number | null;
+	rain_mm: number | null;
+	condition: string;
+	slots: number;
+}
+
+export interface Forecast {
+	slots: Slot[];
+	days: Day[];
 }
 
 export interface Envelope<T> {
@@ -128,6 +176,52 @@ export function fetchCities(
 ): Promise<Envelope<CityItem>> {
 	const c = encodeURIComponent(code);
 	return getJSON(`${API_URL}/api/v1/provinces/${c}/cities`);
+}
+
+export function fetchCityPoints(
+	code: string,
+): Promise<{ attribution: string; data: CityDetail }> {
+	const c = encodeURIComponent(code);
+	return getJSON(`${API_URL}/api/v1/cities/${c}/points`);
+}
+
+export function fetchForecast(
+	code: string,
+): Promise<{ attribution: string; data: Forecast }> {
+	const c = encodeURIComponent(code);
+	return getJSON(`${API_URL}/api/v1/cities/${c}/forecast`);
+}
+
+/** A named spot on the map, from the place search. */
+export interface Place {
+	name: string;
+	lat: number;
+	lon: number;
+	kind: string;
+}
+
+/** Required wherever place search results are shown. */
+export const SEARCH_ATTRIBUTION = '© OpenStreetMap contributors';
+
+export function searchPlaces(
+	q: string,
+): Promise<{ attribution: string; data: Place[] }> {
+	return getJSON(`${API_URL}/api/v1/search?q=${encodeURIComponent(q)}`);
+}
+
+/** The forecast point closest to a spot. */
+export interface Nearest {
+	point: PointItem;
+	city: { code: string; name: string };
+	province: { code: string; name: string };
+	distance_km: number;
+}
+
+export function fetchNearest(
+	lat: number, lon: number,
+): Promise<{ data: Nearest }> {
+	return getJSON(
+		`${API_URL}/api/v1/nearest?lat=${lat}&lon=${lon}`);
 }
 
 export interface PasswordChange {

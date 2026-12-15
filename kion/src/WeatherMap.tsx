@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import { boundsOf, labelOf, tempColor } from './geo';
 import type { Feature, FeatureCollection, Label } from './geo';
 import { fmt } from './format';
+import { addBaseLayers } from './tiles';
 
 interface Props {
 	data: FeatureCollection;
@@ -39,12 +40,12 @@ function styleOf(f: Feature, mode: Mode) {
 	if (mode === 'base') {
 		return {
 			color: '#ffffff', weight: 1,
-			fillColor: fill, fillOpacity: 0.85,
+			fillColor: fill, fillOpacity: 0.6,
 		};
 	}
 	return {
 		color: '#0f172a', weight: mode === 'sel' ? 3 : 2,
-		fillColor: fill, fillOpacity: mode === 'sel' ? 1 : 0.95,
+		fillColor: fill, fillOpacity: mode === 'sel' ? 0.85 : 0.75,
 	};
 }
 
@@ -54,6 +55,7 @@ function newMap(el: HTMLElement): LMap {
 		maxBounds: INDONESIA, maxBoundsViscosity: 0.8,
 	});
 	m.setView([-2.5, 118], 4);
+	addBaseLayers(m, 'Peta');
 	m.attributionControl.addAttribution(ATTRIBUTION);
 	return m;
 }

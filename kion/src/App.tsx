@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import AdminPage from './AdminPage';
 import AuthPage from './AuthPage';
+import CityPage from './CityPage';
 import MapPage from './MapPage';
 import PasswordPage from './PasswordPage';
 import RequireAuth from './RequireAuth';
@@ -10,6 +11,12 @@ const signup = <AuthPage key="up" mode="register" />;
 const page = (
 	<RequireAuth>
 		<MapPage />
+	</RequireAuth>
+);
+
+const city = (
+	<RequireAuth>
+		<CityPage />
 	</RequireAuth>
 );
 
@@ -24,7 +31,7 @@ const admin = (
 	</RequireAuth>
 );
 
-/** Routes: the account pages, the national map, one province. */
+/** Routes: account pages, the national map, a province, a city. */
 export default function App() {
 	return (
 		<Routes>
@@ -34,6 +41,10 @@ export default function App() {
 			<Route path="/admin" element={admin} />
 			<Route path="/" element={page} />
 			<Route path="/provinsi/:code" element={page} />
+			<Route
+				path="/provinsi/:code/kabupaten/:city"
+				element={city}
+			/>
 		</Routes>
 	);
 }
