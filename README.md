@@ -1,7 +1,7 @@
 # Arashi
 
 Dashboard cuaca Indonesia: peta per provinsi dan per kota/kabupaten,
-dengan data prakiraan dari BMKG. Data NASA POWER disimpan sebagai
+dengan data prakiraan dari BMKG (3 hari ke depan, per 3 jam). Data NASA POWER disimpan sebagai
 pembanding.
 
 Monorepo dengan dua komponen, masing-masing dari stub resmi BFI:
@@ -86,8 +86,9 @@ NASA POWER ---> hare (crawler) ---------+      (NASA belum tampil di peta)
 Jalur di kolom Kode bisa dibuka dari akar repo. API hanya membaca
 database: membuka peta tidak memicu permintaan ke BMKG atau NASA.
 
-Langkah 2: dari prakiraan 3 hari (slot per 3 jam), diambil **slot yang
-paling dekat dengan waktu sekarang** untuk tiap kota.
+Langkah 2: dari prakiraan 3 hari (slot per 3 jam), **semua slot**
+disimpan untuk tiap titik. Angka "sekarang" memakai slot yang paling
+dekat dengan waktu sekarang (paling jauh 3 jam).
 
 ## Sumber data
 
@@ -122,10 +123,12 @@ API milik Arashi sendiri (yang dipanggil `kion`) didaftar di
   (tanpa API key, JSON).
 - Yang tersedia hanya tingkat **desa/kelurahan** (`adm4`). Kode
   provinsi, kota, dan kecamatan tidak dilayani.
-- Maka tiap kota/kabupaten diwakili **satu desa/kelurahan** (daftarnya
-  di `hare/source/seed_regions.csv`, dibuat oleh `hare/tools/genseed`).
-  Angka sebuah kota adalah angka desa wakilnya, bukan rata-rata seluruh
-  kota. Nama desa/kelurahan dan kecamatannya disimpan bersama tiap data
+- Maka tiap kota/kabupaten diwakili **tiga desa/kelurahan** (titik
+  prakiraan; daftarnya di `hare/source/seed_regions.csv`, dibuat oleh
+  `hare/tools/genseed` dan `genpoints.py`): satu di ibu kota dan dua
+  lain yang berjauhan. Angka sebuah kota adalah **rata-rata tiga
+  titik**, dan kondisi cuacanya yang **terburuk** dari ketiganya. Itu
+  masih bukan rata-rata seluruh kota. Nama desa/kelurahan dan kecamatannya disimpan bersama tiap data
   cuaca dan ditampilkan di daftar kota.
 - Kode wilayah mengikuti Kemendagri (Kepmendagri 2025: 38 provinsi,
   514 kab/kota). 512 kota tercakup; dua kabupaten di Papua Barat Daya
@@ -165,7 +168,8 @@ sandingkan dengan NASA pada tanggal yang sama. Sebut hasilnya
 ### Angka per provinsi: dihitung sendiri
 
 BMKG tidak punya data tingkat provinsi. Nilai provinsi adalah
-**rata-rata sederhana** dari data terbaru kota-kotanya. Provinsi dengan
+**rata-rata sederhana** dari data terbaru kota-kotanya (yang masing-masing
+rata-rata tiga titik). Provinsi dengan
 sedikit kota (mis. DKI Jakarta, 6 kota) dan provinsi yang luas dengan
 banyak kota (mis. Jawa Timur, 38 kota) dihitung dengan cara yang sama,
 tanpa bobot luas atau penduduk.
@@ -183,7 +187,7 @@ poligon dasar dari BIG masih perlu dipastikan dengan mentor.
 |---|---|
 | Prakiraan BMKG | **2 kali sehari**; crawl lebih sering tidak menambah informasi |
 | Crawler | sekali saat start, lalu tiap interval `-every` (contoh: 6 jam) |
-| Satu putaran crawl BMKG | sekitar 10 menit (batas BMKG 60 permintaan/menit per IP) |
+| Satu putaran crawl BMKG | sekitar 30 menit untuk 1.536 titik (batas BMKG 60 permintaan/menit per IP) |
 | Crawl NASA | paling sering sekali sehari, 14 hari ke belakang (`-nasa-days`) |
 | Peta di browser | mengambil ulang dari API tiap 10 menit |
 
@@ -191,9 +195,10 @@ Catatan penting:
 
 - Waktu yang tampil di header adalah **waktu slot prakiraan**, bukan
   waktu kapan data diambil.
-- API hanya menampilkan data yang lebih baru dari 6 jam. Kalau crawler
-  mati lebih dari itu, peta menjadi kosong, bukan menampilkan angka
-  usang.
+- API hanya menampilkan data yang diambil dalam 12 jam terakhir. Kalau
+  crawler mati lebih dari itu, peta menjadi kosong, bukan menampilkan
+  angka usang. Setelah `hare` dinyalakan, peta terisi bertahap selama
+  crawl pertama (sekitar 30 menit).
 - Crawler dan API bisa jalan dalam satu proses
   (`hare -listen ... -every 6h`). Kalau proses itu berhenti, pembaruan
   ikut berhenti.
@@ -245,9 +250,12 @@ dihitung per alamat proxy.
 
 ## Keterbatasan yang diketahui
 
-- Angka kota = angka satu desa wakil. Sebagian wakil dipilih otomatis
-  dan belum tentu berada di pusat kota atau ibu kota kabupaten.
-- Rata-rata provinsi belum berbobot.
+- Angka kota = rata-rata tiga desa wakil. Dua dari tiga dipilih otomatis
+  (yang berjauhan) dan belum tentu mewakili seluruh kota.
+- Rata-rata provinsi belum berbobot (rata-rata dari rata-rata).
+- Data BMKG sebelum titik diterapkan tersimpan per kota, dan tidak ikut
+  dihitung setelah kota punya titik.
+- Total hujan hari pertama hanya sebagian hari.
 - Belum ada penanda "terakhir diambil" di tampilan.
 - Data NASA sudah tersimpan tetapi belum tampil di peta; tampilan
   perbandingan belum dibuat.
