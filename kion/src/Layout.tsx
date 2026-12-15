@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 interface Props {
 	header: ReactNode;
+	/** Stays on top of the data while it scrolls. */
+	crumbs?: ReactNode;
 	/** The map; it fills the box it is given. */
 	map: ReactNode;
 	legend?: ReactNode;
@@ -44,6 +46,7 @@ export default function Layout(p: Props) {
 					className="min-w-0 bg-white lg:w-1/2 lg:flex-none
 						lg:overflow-y-auto"
 				>
+					{p.crumbs}
 					{p.children}
 				</section>
 			</main>

@@ -12,6 +12,7 @@ import type { CityItem, ProvinceItem } from './api';
 import { EMPTY, mergeWeather } from './geo';
 import { useSession } from './auth';
 import Legend from './Legend';
+import Crumbs, { provinceTrail } from './Crumbs';
 import Header from './Header';
 import Layout from './Layout';
 import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
@@ -114,6 +115,11 @@ export default function MapPage() {
 
 	return (
 		<Layout
+			crumbs={(
+				<Crumbs
+					items={provinceTrail(code, province?.name)}
+				/>
+			)}
 			header={(
 				<Header
 					provinces={list}

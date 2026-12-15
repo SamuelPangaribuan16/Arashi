@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import type { CityDetail, Forecast, PointItem } from './api';
 import ForecastPanel from './ForecastPanel';
 import { fmt, wib } from './format';
@@ -48,7 +47,6 @@ function FoundNote({ found }: { found: Found }) {
 }
 
 interface Props {
-	province: string;
 	detail: CityDetail;
 	forecast?: Forecast;
 	found?: Found;
@@ -56,18 +54,14 @@ interface Props {
 
 /** The city's average, then each of its forecast points. */
 export default function CityPanel(
-	{ province, detail, forecast, found }: Props,
+	{ detail, forecast, found }: Props,
 ) {
 	const c = detail.city;
 	const n = detail.points.length;
 	return (
 		<>
 			<div className="border-b border-slate-200 p-4">
-				<Link to={`/provinsi/${province}`}
-					className="text-sm text-cyan-700">
-					← Kembali ke provinsi
-				</Link>
-				<h2 className="mt-1 text-xl font-bold">{c.name}</h2>
+				<h2 className="text-xl font-bold">{c.name}</h2>
 				{found && <FoundNote found={found} />}
 				<div className="mt-2 flex flex-wrap items-end gap-x-8
 					gap-y-3">

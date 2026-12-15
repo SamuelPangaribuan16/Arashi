@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import type { CityItem, ProvinceItem } from './api';
 import { tempColor } from './geo';
 import { fmt } from './format';
@@ -80,10 +79,7 @@ interface HeadProps {
 export function ProvinceHead({ code, province: p }: HeadProps) {
 	return (
 		<div className="border-b border-slate-200 p-4">
-			<Link to="/" className="text-sm text-cyan-700">
-				← Seluruh Indonesia
-			</Link>
-			<h2 className="mt-1 text-xl font-bold">
+			<h2 className="text-xl font-bold">
 				{p?.name ?? code}
 			</h2>
 			{p && (

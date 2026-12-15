@@ -254,8 +254,12 @@ describe('App', () => {
 		await userEvent.click(await screen.findByText('DKI Jakarta'));
 		expect(await screen.findByText('Jakarta Pusat'))
 			.toBeInTheDocument();
-		expect(screen.getByText('← Seluruh Indonesia'))
+		const crumbs = screen.getByRole('navigation',
+			{ name: 'Navigasi wilayah' });
+		expect(within(crumbs).getByRole('link', { name: 'Indonesia' }))
 			.toBeInTheDocument();
+		expect(crumbs.querySelector('[aria-current="page"]'))
+			.toHaveTextContent('DKI Jakarta');
 		expect(screen.getByText(/dari 3 kota\/kabupaten/))
 			.toBeInTheDocument();
 	});
@@ -263,7 +267,7 @@ describe('App', () => {
 	it('opens the city view when a city is picked', async () => {
 		renderAt('/provinsi/31');
 		await userEvent.click(await screen.findByText('Jakarta Barat'));
-		expect(await screen.findByText('← Kembali ke provinsi'))
+		expect(await screen.findByRole('link', { name: 'DKI Jakarta' }))
 			.toBeInTheDocument();
 		// each point is a card, and a button for the chart
 		expect(screen.getAllByText('Kebon Jeruk')).toHaveLength(2);
@@ -316,11 +320,29 @@ describe('App', () => {
 			.toBeInTheDocument();
 	});
 
-	it('goes back from the city view to the province', async () => {
+	it('goes up from the city view to the province', async () => {
 		renderAt('/provinsi/31/kabupaten/31.73');
 		await userEvent.click(
-			await screen.findByText('← Kembali ke provinsi'));
-		expect(await screen.findByText('← Seluruh Indonesia'))
+			await screen.findByRole('link', { name: 'DKI Jakarta' }));
+		expect(await screen.findByText('Jakarta Pusat'))
+			.toBeInTheDocument();
+		const crumbs = screen.getByRole('navigation',
+			{ name: 'Navigasi wilayah' });
+		expect(crumbs.querySelector('[aria-current="page"]'))
+			.toHaveTextContent('DKI Jakarta');
+	});
+
+	it('jumps from the city view to the whole country', async () => {
+		renderAt('/provinsi/31/kabupaten/31.73');
+		const crumbs = await screen.findByRole('navigation',
+			{ name: 'Navigasi wilayah' });
+		// the page itself is no link
+		expect(crumbs.querySelector('[aria-current="page"]'))
+			.not.toBeNull();
+		expect(within(crumbs).getAllByRole('link')).toHaveLength(2);
+		await userEvent.click(
+			within(crumbs).getByRole('link', { name: 'Indonesia' }));
+		expect(await screen.findByText('Jawa Timur'))
 			.toBeInTheDocument();
 	});
 

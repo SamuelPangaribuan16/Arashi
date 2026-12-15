@@ -9,6 +9,7 @@ import {
 } from './api';
 import { useSession } from './auth';
 import CityPanel from './CityPanel';
+import Crumbs, { cityTrail } from './Crumbs';
 import type { Found } from './CityPanel';
 import { EMPTY } from './geo';
 import Header from './Header';
@@ -98,14 +99,11 @@ function useFound(d: Data, spot: Spot | null): Found | undefined {
 }
 
 /** The side panel: the city, or why there is none. */
-function Side({ code, d, found }: {
-	code: string; d: Data; found?: Found;
-}) {
+function Side({ d, found }: { d: Data; found?: Found }) {
 	return (
 		<>
 			{d.detail && (
 				<CityPanel
-					province={code}
 					detail={d.detail}
 					forecast={d.forecast}
 					found={found}
@@ -132,6 +130,11 @@ export default function CityPage() {
 
 	return (
 		<Layout
+			crumbs={(
+				<Crumbs
+					items={cityTrail(code, city, list, d.detail)}
+				/>
+			)}
 			header={(
 				<Header
 					provinces={list}
@@ -152,7 +155,7 @@ export default function CityPage() {
 			)}
 			footer={d.attribution ?? ATTRIBUTION}
 		>
-			<Side code={code} d={d} found={found} />
+			<Side d={d} found={found} />
 		</Layout>
 	);
 }
