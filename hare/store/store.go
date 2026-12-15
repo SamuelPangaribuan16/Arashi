@@ -20,6 +20,7 @@ var schema string
 const (
 	LevelProvince = "province"
 	LevelCity     = "city"
+	LevelPoint    = "point" // a village that stands for a city
 )
 
 // Region is an administrative area.
@@ -43,9 +44,10 @@ type Observation struct {
 	WindMS     *float64
 	RainMM     *float64
 	Condition  string
-	Village    string // desa/kelurahan the reading is for
-	District   string // its kecamatan
-	Raw        []byte // JSON, optional
+	Village    string    // desa/kelurahan the reading is for
+	District   string    // its kecamatan
+	Raw        []byte    // JSON, optional
+	FetchedAt  time.Time // zero means now
 }
 
 // Store wraps a PostgreSQL connection pool.
@@ -83,7 +85,9 @@ func (s *Store) Migrate(ctx context.Context) error {
 func (s *Store) UpsertRegion(
 	ctx context.Context, r Region,
 ) (int, error) {
-	if r.Level != LevelProvince && r.Level != LevelCity {
+	switch r.Level {
+	case LevelProvince, LevelCity, LevelPoint:
+	default:
 		return 0, fmt.Errorf("invalid region level %q", r.Level)
 	}
 	var id int
@@ -157,36 +161,63 @@ func sourceID(
 	return id, err
 }
 
-// SaveObservation stores an observation. The source is created on
-// demand. A repeated (region, source, time) overwrites the earlier
-// values, so re-crawling is idempotent.
+// SaveObservation stores one observation; see SaveObservations.
 func (s *Store) SaveObservation(
 	ctx context.Context, o Observation,
 ) error {
-	if o.Source == "" {
-		return errors.New("observation source is empty")
-	}
+	return s.SaveObservations(ctx, []Observation{o})
+}
+
+// SaveObservations stores observations in one transaction. A source
+// is created on demand. A repeated (region, source, time) overwrites
+// the earlier values, so re-crawling is idempotent.
+func (s *Store) SaveObservations(
+	ctx context.Context, obs []Observation,
+) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	sid, err := sourceID(ctx, tx, o.Source)
-	if err != nil {
-		return err
+	ids := map[string]int{}
+	for _, o := range obs {
+		if o.Source == "" {
+			return errors.New("observation source is empty")
+		}
+		sid, ok := ids[o.Source]
+		if !ok {
+			sid, err = sourceID(ctx, tx, o.Source)
+			if err != nil {
+				return err
+			}
+			ids[o.Source] = sid
+		}
+		if err := insertObservation(ctx, tx, sid, o); err != nil {
+			return err
+		}
 	}
+	return tx.Commit()
+}
 
+func insertObservation(
+	ctx context.Context, tx *sql.Tx, sid int, o Observation,
+) error {
 	var raw any
 	if len(o.Raw) > 0 {
 		raw = string(o.Raw)
 	}
-	if _, err := tx.ExecContext(ctx, `
+	var fetched any
+	if !o.FetchedAt.IsZero() {
+		fetched = o.FetchedAt.UTC()
+	}
+	_, err := tx.ExecContext(ctx, `
 		INSERT INTO observations (region_id, source_id, observed_at,
 			temp_c, humidity, wind_ms, rain_mm, condition, raw,
-			village, district)
+			village, district, fetched_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb,
-			NULLIF($10, ''), NULLIF($11, ''))
+			NULLIF($10, ''), NULLIF($11, ''),
+			COALESCE($12::timestamptz, now()))
 		ON CONFLICT (region_id, source_id, observed_at) DO UPDATE SET
 			temp_c = EXCLUDED.temp_c,
 			humidity = EXCLUDED.humidity,
@@ -195,14 +226,13 @@ func (s *Store) SaveObservation(
 			condition = EXCLUDED.condition,
 			raw = EXCLUDED.raw,
 			village = EXCLUDED.village,
-			district = EXCLUDED.district`,
+			district = EXCLUDED.district,
+			fetched_at = EXCLUDED.fetched_at`,
 		o.RegionID, sid, o.ObservedAt.UTC(),
 		o.TempC, o.Humidity, o.WindMS, o.RainMM, o.Condition, raw,
-		o.Village, o.District,
-	); err != nil {
-		return err
-	}
-	return tx.Commit()
+		o.Village, o.District, fetched,
+	)
+	return err
 }
 
 // Latest is the newest observation of a region, joined with region
@@ -218,6 +248,7 @@ type Latest struct {
 	Condition  string
 	Village    string // empty when unknown
 	District   string
+	Points     int // readings averaged; 1 for a single place
 }
 
 // LatestByLevel returns the newest BMKG reading per region of a level,

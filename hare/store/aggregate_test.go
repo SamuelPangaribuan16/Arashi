@@ -37,7 +37,7 @@ func TestProvinceLatest(t *testing.T) {
 	// stale city is excluded by since
 	save("31.74", t0.Add(-24*time.Hour), 99)
 
-	got, err := s.ProvinceLatest(ctx, t0.Add(-6*time.Hour))
+	got, err := s.ProvinceLatest(ctx, Window{t0, 6 * time.Hour})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 	assert.Equal(t, "31", got[0].Region.Code)

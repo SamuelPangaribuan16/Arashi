@@ -74,6 +74,13 @@ func (f *fakeSaver) SaveObservation(
 	return nil
 }
 
+func (f *fakeSaver) SaveObservations(
+	_ context.Context, obs []store.Observation,
+) error {
+	f.got = append(f.got, obs...)
+	return nil
+}
+
 // TestSeed tests CSV loading and parent linking.
 func TestSeed(t *testing.T) {
 	rows, err := LoadSeed(strings.NewReader(seedCSV))
@@ -97,7 +104,8 @@ func TestSeed(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// TestRun tests slot choice, unit conversion, and error handling.
+// TestRun tests that every slot is kept, unit conversion, and error
+// handling.
 func TestRun(t *testing.T) {
 	saver := &fakeSaver{}
 	c := &Crawler{
@@ -118,9 +126,10 @@ func TestRun(t *testing.T) {
 	assert.ErrorIs(t, err, source.ErrNotFound)
 	assert.Contains(t, err.Error(), "31.73")
 
-	// first city still saved, with the slot nearest to 08:00 (09:00)
-	require.Len(t, saver.got, 1)
-	o := saver.got[0]
+	// first city still saved, with both of its forecast slots
+	require.Len(t, saver.got, 2)
+	assert.Equal(t, 6, saver.got[0].ObservedAt.Hour())
+	o := saver.got[1]
 	assert.Equal(t, 7, o.RegionID)
 	assert.Equal(t, "bmkg", o.Source)
 	assert.Equal(t, "Berawan", o.Condition)
@@ -128,6 +137,7 @@ func TestRun(t *testing.T) {
 	assert.Equal(t, "Gambir", o.District)
 	assert.InDelta(t, 5.0, *o.WindMS, 0.001)
 	assert.Equal(t, 9, o.ObservedAt.Hour())
+	assert.Equal(t, c.Now(), o.FetchedAt)
 	assert.Equal(t, [2]float64{-6.17, 106.81}, saver.loc[7])
 }
 
@@ -141,22 +151,41 @@ func TestRealSeed(t *testing.T) {
 	require.NoError(t, err)
 
 	provs := make(map[string]bool)
+	cities := make(map[string]bool)
 	for _, r := range rows {
-		if r.Level == store.LevelProvince {
+		switch r.Level {
+		case store.LevelProvince:
 			provs[r.Code] = true
+		case store.LevelCity:
+			cities[r.Code] = true
+			assert.True(t, strings.HasPrefix(r.ADM4, r.Code+"."),
+				"adm4 of %s", r.Code)
 		}
 	}
 	assert.Len(t, provs, 38)
-
-	cities := 0
+	assert.Greater(t, len(cities), 500)
 	for _, r := range rows {
-		if r.Level != store.LevelCity {
+		if r.Level == store.LevelCity {
+			assert.True(t, provs[r.Parent], "parent of %s", r.Code)
+		}
+	}
+
+	// every city has exactly three points, each in its own city
+	points := make(map[string]int)
+	seen := make(map[string]bool)
+	for _, r := range rows {
+		if r.Level != store.LevelPoint {
 			continue
 		}
-		cities++
-		assert.True(t, provs[r.Parent], "parent of %s", r.Code)
-		assert.True(t, strings.HasPrefix(r.ADM4, r.Code+"."),
+		points[r.Parent]++
+		assert.True(t, cities[r.Parent], "city of %s", r.Code)
+		assert.True(t, strings.HasPrefix(r.ADM4, r.Parent+"."),
 			"adm4 of %s", r.Code)
+		assert.Equal(t, r.Code, r.ADM4)
+		assert.False(t, seen[r.Code], "duplicate %s", r.Code)
+		seen[r.Code] = true
 	}
-	assert.Greater(t, cities, 500)
+	for c := range cities {
+		assert.Equal(t, 3, points[c], "points of %s", c)
+	}
 }

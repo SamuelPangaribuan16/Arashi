@@ -223,6 +223,7 @@ func serve(
 	ctx context.Context, st *store.Store, addr string, web webOpts,
 ) error {
 	a := api.New(st, st)
+	a.Search = source.NewNominatimClient()
 	a.Origin = web.origin
 	a.SecureCookie = web.secureCookie
 	go purgeLoop(ctx, st)

@@ -57,45 +57,74 @@ type City struct {
 	ADM4     string
 }
 
-// Seed upserts provinces first, then cities under them, and returns
-// the cities to crawl.
+// Seed upserts provinces first, then cities under them, then the
+// points under the cities. It returns what to crawl: the points of
+// each city, or the city itself when it has none.
 func Seed(
 	ctx context.Context, st RegionStore, rows []SeedRow,
 ) ([]City, error) {
-	ids := make(map[string]int)
-	for _, r := range rows {
-		if r.Level != store.LevelProvince {
-			continue
-		}
-		id, err := st.UpsertRegion(ctx, store.Region{
-			Code: r.Code, Name: r.Name, Level: r.Level,
-		})
-		if err != nil {
-			return nil, err
-		}
-		ids[r.Code] = id
+	provs, err := seedLevel(ctx, st, rows, store.LevelProvince, nil)
+	if err != nil {
+		return nil, err
+	}
+	cities, err := seedLevel(ctx, st, rows, store.LevelCity, provs)
+	if err != nil {
+		return nil, err
+	}
+	points, err := seedLevel(ctx, st, rows, store.LevelPoint, cities)
+	if err != nil {
+		return nil, err
 	}
 
-	var cities []City
+	var out []City
 	for _, r := range rows {
 		if r.Level != store.LevelCity {
 			continue
 		}
-		pid, ok := ids[r.Parent]
-		if !ok {
-			return nil, fmt.Errorf(
-				"seed: %s: unknown parent %q", r.Code, r.Parent)
+		if ps := points[r.Code]; len(ps) > 0 {
+			out = append(out, ps...)
+		} else {
+			out = append(out, City{
+				cities[r.Code][0].RegionID, r.Code, r.ADM4})
+		}
+	}
+	return out, nil
+}
+
+// seedLevel upserts the rows of one level under their parents, and
+// returns them by parent code. Rows of the top level have no parent.
+func seedLevel(
+	ctx context.Context, st RegionStore, rows []SeedRow,
+	level string, parents map[string][]City,
+) (map[string][]City, error) {
+	out := make(map[string][]City)
+	for _, r := range rows {
+		if r.Level != level {
+			continue
+		}
+		var pid *int
+		if level != store.LevelProvince {
+			ps, ok := parents[r.Parent]
+			if !ok {
+				return nil, fmt.Errorf(
+					"seed: %s: unknown parent %q", r.Code, r.Parent)
+			}
+			pid = &ps[0].RegionID
 		}
 		id, err := st.UpsertRegion(ctx, store.Region{
 			Code: r.Code, Name: r.Name, Level: r.Level,
-			ParentID: &pid,
+			ParentID: pid,
 		})
 		if err != nil {
 			return nil, err
 		}
-		cities = append(cities, City{id, r.Code, r.ADM4})
+		key := r.Code
+		if level == store.LevelPoint {
+			key = r.Parent
+		}
+		out[key] = append(out[key], City{id, r.Code, r.ADM4})
 	}
-	return cities, nil
+	return out, nil
 }
 
 // Fetcher gets a forecast by BMKG village code.
@@ -112,7 +141,9 @@ type Saver interface {
 
 // Writer stores what a BMKG crawl learns about a city.
 type Writer interface {
-	Saver
+	SaveObservations(
+		ctx context.Context, obs []store.Observation,
+	) error
 	SetLocation(ctx context.Context, id int, lat, lon float64) error
 }
 
@@ -129,27 +160,6 @@ func (c *Crawler) now() time.Time {
 		return c.Now()
 	}
 	return time.Now()
-}
-
-// nearest returns the forecast slot closest to now.
-func nearest(
-	es []source.BMKGEntry, now time.Time,
-) (best source.BMKGEntry, at time.Time, ok bool) {
-	var bestD time.Duration
-	for _, e := range es {
-		t, err := e.Time()
-		if err != nil {
-			continue
-		}
-		d := t.Sub(now)
-		if d < 0 {
-			d = -d
-		}
-		if !ok || d < bestD {
-			best, at, bestD, ok = e, t, d, true
-		}
-	}
-	return
 }
 
 // Run crawls all cities once. A failing city is logged and skipped;
@@ -175,8 +185,8 @@ func (c *Crawler) one(ctx context.Context, city City) error {
 	if err != nil {
 		return err
 	}
-	e, at, ok := nearest(resp.Entries(), c.now())
-	if !ok {
+	obs := observations(resp, city.RegionID, c.now())
+	if len(obs) == 0 {
 		return errors.New("no usable forecast slot")
 	}
 	// BMKG tells where the village is; NASA is asked for that point.
@@ -186,16 +196,33 @@ func (c *Crawler) one(ctx context.Context, city City) error {
 			return err
 		}
 	}
-	return c.Store.SaveObservation(ctx, store.Observation{
-		RegionID:   city.RegionID,
-		Source:     "bmkg",
-		ObservedAt: at,
-		TempC:      e.TempC,
-		Humidity:   e.Humidity,
-		WindMS:     e.WindMS(),
-		RainMM:     e.RainMM,
-		Condition:  e.Desc,
-		Village:    resp.Location.Village,
-		District:   resp.Location.District,
-	})
+	return c.Store.SaveObservations(ctx, obs)
+}
+
+// observations turns every forecast slot of a response into an
+// observation of the region, all fetched at the same time.
+func observations(
+	resp *source.BMKGResponse, id int, fetched time.Time,
+) []store.Observation {
+	var out []store.Observation
+	for _, e := range resp.Entries() {
+		at, err := e.Time()
+		if err != nil {
+			continue
+		}
+		out = append(out, store.Observation{
+			RegionID:   id,
+			Source:     "bmkg",
+			ObservedAt: at,
+			TempC:      e.TempC,
+			Humidity:   e.Humidity,
+			WindMS:     e.WindMS(),
+			RainMM:     e.RainMM,
+			Condition:  e.Desc,
+			Village:    resp.Location.Village,
+			District:   resp.Location.District,
+			FetchedAt:  fetched,
+		})
+	}
+	return out
 }

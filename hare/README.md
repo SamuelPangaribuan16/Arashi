@@ -64,7 +64,11 @@ Test dan lint seperti di CI, dijalankan dari folder `hare`:
 | `POST /api/v1/admin/users/{id}/password` | reset, balas password sementara | admin |
 | `DELETE /api/v1/admin/users/{id}` | hapus akun | admin |
 | `GET /api/v1/provinces` | cuaca per provinsi | ya |
-| `GET /api/v1/provinces/{code}/cities` | cuaca per kota | ya |
+| `GET /api/v1/provinces/{code}/cities` | cuaca per kota (rata-rata titik) | ya |
+| `GET /api/v1/cities/{code}/points` | satu kota dan 3 titik prakiraannya | ya |
+| `GET /api/v1/cities/{code}/forecast` | prakiraan 3 hari per 3 jam dan ringkasan per hari | ya |
+| `GET /api/v1/search?q=` | cari tempat (OpenStreetMap Nominatim) | ya |
+| `GET /api/v1/nearest?lat=&lon=` | titik prakiraan terdekat dari sebuah titik | ya |
 
 Flag penting `cmd/hare`: `-listen` (alamat API), `-every` (interval
 crawl), `-origin` (origin frontend untuk CORS, bawaan

@@ -20,24 +20,36 @@ const Attribution = "Sumber data: BMKG " +
 // Reader is the part of store.Store that the API needs.
 type Reader interface {
 	ProvinceLatest(
-		ctx context.Context, since time.Time,
+		ctx context.Context, w store.Window,
 	) ([]store.Aggregate, error)
 	CitiesLatest(
-		ctx context.Context, province string, since time.Time,
+		ctx context.Context, province string, w store.Window,
 	) ([]store.Latest, error)
+	CityDetail(
+		ctx context.Context, city string, w store.Window,
+	) (store.Latest, []store.Latest, error)
+	Forecast(
+		ctx context.Context, city string, w store.Window,
+		ahead time.Duration,
+	) ([]store.Slot, error)
+	NearestPoint(
+		ctx context.Context, lat, lon float64, w store.Window,
+	) (store.Nearest, error)
 }
 
 // Server serves the REST API.
 type Server struct {
 	Store  Reader
-	MaxAge time.Duration // ignore readings older than this
+	MaxAge time.Duration // ignore data fetched longer ago
 	Origin string        // allowed CORS origin; empty disables
 	Now    func() time.Time
 
+	Search       Searcher // place search; nil turns it off
 	Auth         Accounts // users and sessions
 	SecureCookie bool     // mark the session cookie Secure (HTTPS)
 
 	limit *limiter
+	find  *limiter
 }
 
 // New returns a Server with development defaults. Weather data is
@@ -46,9 +58,10 @@ func New(st Reader, auth Accounts) *Server {
 	return &Server{
 		Store:  st,
 		Auth:   auth,
-		MaxAge: 6 * time.Hour,
+		MaxAge: 12 * time.Hour,
 		Origin: "http://localhost:5173",
 		limit:  newLimiter(10, time.Minute),
+		find:   newLimiter(20, time.Minute),
 	}
 }
 
@@ -76,8 +89,27 @@ type CityItem struct {
 	Condition  string    `json:"condition"`
 	Village    string    `json:"village"`  // BMKG forecast point
 	District   string    `json:"district"` // its kecamatan
+	Points     int       `json:"points"`   // places averaged
 	ObservedAt time.Time `json:"observed_at"`
 	Weather
+}
+
+// PointItem is one forecast point (a village) of a city.
+type PointItem struct {
+	Code       string    `json:"code"`
+	Village    string    `json:"village"`
+	District   string    `json:"district"`
+	Lat        *float64  `json:"lat"`
+	Lon        *float64  `json:"lon"`
+	Condition  string    `json:"condition"`
+	ObservedAt time.Time `json:"observed_at"`
+	Weather
+}
+
+// CityDetail is a city and its points.
+type CityDetail struct {
+	City   CityItem    `json:"city"`
+	Points []PointItem `json:"points"`
 }
 
 // round1 rounds to one decimal. The database stores REAL, which
@@ -116,6 +148,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/provinces", s.protect(s.provinces))
 	mux.HandleFunc("GET /api/v1/provinces/{code}/cities",
 		s.protect(s.cities))
+	mux.HandleFunc("GET /api/v1/cities/{code}/points",
+		s.protect(s.points))
+	mux.HandleFunc("GET /api/v1/cities/{code}/forecast",
+		s.protect(s.forecast))
+	mux.HandleFunc("GET /api/v1/search", s.protect(s.search))
+	mux.HandleFunc("GET /api/v1/nearest", s.protect(s.nearest))
 	return s.cors(mux)
 }
 
@@ -149,9 +187,9 @@ func (s *Server) now() time.Time {
 	return time.Now()
 }
 
-// since is the oldest reading time that is still shown.
-func (s *Server) since() time.Time {
-	return s.now().Add(-s.MaxAge)
+// window is what counts as current right now.
+func (s *Server) window() store.Window {
+	return store.Window{Now: s.now(), Fresh: s.MaxAge}
 }
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
@@ -159,7 +197,7 @@ func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) provinces(w http.ResponseWriter, r *http.Request) {
-	aggs, err := s.Store.ProvinceLatest(r.Context(), s.since())
+	aggs, err := s.Store.ProvinceLatest(r.Context(), s.window())
 	if err != nil {
 		fail(w, err)
 		return
@@ -178,22 +216,64 @@ func (s *Server) provinces(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) cities(w http.ResponseWriter, r *http.Request) {
 	ls, err := s.Store.CitiesLatest(
-		r.Context(), r.PathValue("code"), s.since())
+		r.Context(), r.PathValue("code"), s.window())
 	if err != nil {
 		fail(w, err)
 		return
 	}
 	items := make([]CityItem, 0, len(ls))
 	for _, l := range ls {
-		items = append(items, CityItem{
-			Code: l.Region.Code, Name: l.Region.Name,
-			Condition: l.Condition, ObservedAt: l.ObservedAt.UTC(),
-			Village: l.Village, District: l.District,
-			Weather: weather(
-				l.TempC, l.Humidity, l.WindMS, l.RainMM),
-		})
+		items = append(items, cityItem(l))
 	}
 	writeJSON(w, http.StatusOK, envelope{Attribution, items})
+}
+
+func cityItem(l store.Latest) CityItem {
+	return CityItem{
+		Code: l.Region.Code, Name: l.Region.Name,
+		Condition: l.Condition, ObservedAt: l.ObservedAt.UTC(),
+		Village: l.Village, District: l.District,
+		Points: l.Points,
+		Weather: weather(
+			l.TempC, l.Humidity, l.WindMS, l.RainMM),
+	}
+}
+
+func pointItem(l store.Latest) PointItem {
+	village := l.Village
+	if village == "" {
+		village = l.Region.Name
+	}
+	return PointItem{
+		Code: l.Region.Code, Village: village,
+		District: l.District,
+		Lat:      l.Region.Lat, Lon: l.Region.Lon,
+		Condition:  l.Condition,
+		ObservedAt: l.ObservedAt.UTC(),
+		Weather: weather(
+			l.TempC, l.Humidity, l.WindMS, l.RainMM),
+	}
+}
+
+// points answers with one city and the forecast points behind it.
+func (s *Server) points(w http.ResponseWriter, r *http.Request) {
+	city, ps, err := s.Store.CityDetail(
+		r.Context(), r.PathValue("code"), s.window())
+	if errors.Is(err, store.ErrNoData) {
+		writeError(w, http.StatusNotFound, "tidak ada data")
+		return
+	}
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	d := CityDetail{
+		City: cityItem(city), Points: make([]PointItem, 0, len(ps)),
+	}
+	for _, p := range ps {
+		d.Points = append(d.Points, pointItem(p))
+	}
+	writeJSON(w, http.StatusOK, envelope{Attribution, d})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

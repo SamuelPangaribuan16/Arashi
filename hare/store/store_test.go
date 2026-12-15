@@ -149,9 +149,9 @@ func TestNASAKeptApart(t *testing.T) {
 
 	all, err := s.LatestByLevel(ctx, LevelCity)
 	require.NoError(t, err)
-	cs, err := s.CitiesLatest(ctx, "31", t0)
+	cs, err := s.CitiesLatest(ctx, "31", Window{t0, time.Hour})
 	require.NoError(t, err)
-	ps, err := s.ProvinceLatest(ctx, t0)
+	ps, err := s.ProvinceLatest(ctx, Window{t0, time.Hour})
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 	require.Len(t, cs, 1)

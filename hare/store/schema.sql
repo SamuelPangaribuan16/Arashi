@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS regions (
 	lon       DOUBLE PRECISION
 );
 
+-- A point is a village that stands for its city. Older databases
+-- only allowed province and city.
+ALTER TABLE regions DROP CONSTRAINT IF EXISTS regions_level_check;
+ALTER TABLE regions ADD CONSTRAINT regions_level_check
+	CHECK (level IN ('province', 'city', 'point'));
+
 CREATE INDEX IF NOT EXISTS regions_level_idx ON regions (level);
 CREATE INDEX IF NOT EXISTS regions_parent_idx ON regions (parent_id);
 
@@ -40,6 +46,11 @@ CREATE TABLE IF NOT EXISTS observations (
 -- for. A city is represented by one village, so keep it per reading.
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS village TEXT;
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS district TEXT;
+
+-- When the reading was fetched. A forecast reaches days ahead, so
+-- the slot time alone cannot tell whether the crawler is still alive.
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS fetched_at
+	TIMESTAMPTZ NOT NULL DEFAULT now();
 
 CREATE INDEX IF NOT EXISTS observations_latest_idx
 	ON observations (region_id, observed_at DESC);

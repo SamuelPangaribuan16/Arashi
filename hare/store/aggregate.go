@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Aggregate is the mean of the latest observation of each city in a
+// Aggregate is the mean of the latest weather of each city in a
 // province. Cities without a recent observation are left out.
 type Aggregate struct {
 	Region     Region
@@ -17,50 +17,44 @@ type Aggregate struct {
 	RainMM     *float64
 }
 
+func average(prov Region, cs []cityAgg) Aggregate {
+	a := Aggregate{Region: prov, Cities: len(cs)}
+	var t, h, w, r []*float64
+	for _, c := range cs {
+		t = append(t, c.TempC)
+		h = append(h, c.Humidity)
+		w = append(w, c.WindMS)
+		r = append(r, c.RainMM)
+		if c.ObservedAt.After(a.ObservedAt) {
+			a.ObservedAt = c.ObservedAt
+		}
+	}
+	a.TempC, a.Humidity = mean(t), mean(h)
+	a.WindMS, a.RainMM = mean(w), mean(r)
+	return a
+}
+
 // ProvinceLatest returns one Aggregate per province that has at least
-// one city observed at or after since, ordered by region code.
+// one current city, ordered by region code. A
+// province is the plain average of its cities, which are in turn the
+// average of their points.
 func (s *Store) ProvinceLatest(
-	ctx context.Context, since time.Time,
+	ctx context.Context, w Window,
 ) ([]Aggregate, error) {
-	rows, err := s.db.QueryContext(ctx, `
-                WITH latest AS (
-                        SELECT DISTINCT ON (o.region_id)
-                                o.region_id, o.observed_at, o.temp_c,
-                                o.humidity, o.wind_ms, o.rain_mm
-                        FROM observations o
-                        JOIN sources s ON s.id = o.source_id
-                        WHERE o.observed_at >= $1
-                                AND s.name = 'bmkg'
-                        ORDER BY o.region_id, o.observed_at DESC
-                )
-                SELECT p.id, p.code, p.name, p.level, p.lat, p.lon,
-                        count(*), max(l.observed_at),
-                        avg(l.temp_c), avg(l.humidity),
-                        avg(l.wind_ms), avg(l.rain_mm)
-                FROM regions p
-                JOIN regions c ON c.parent_id = p.id
-                        AND c.level = 'city'
-                JOIN latest l ON l.region_id = c.id
-                WHERE p.level = 'province'
-                GROUP BY p.id
-                ORDER BY p.code`, since.UTC())
+	rs, err := s.readings(ctx, w, "", "")
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var out []Aggregate
-	for rows.Next() {
-		var a Aggregate
-		if err := rows.Scan(
-			&a.Region.ID, &a.Region.Code, &a.Region.Name,
-			&a.Region.Level, &a.Region.Lat, &a.Region.Lon,
-			&a.Cities, &a.ObservedAt,
-			&a.TempC, &a.Humidity, &a.WindMS, &a.RainMM,
-		); err != nil {
-			return nil, err
-		}
-		out = append(out, a)
+	groups := map[string][]cityAgg{}
+	provs := map[string]Region{}
+	for _, c := range byCity(rs) {
+		code := c.province.Code
+		groups[code] = append(groups[code], c)
+		provs[code] = c.province
 	}
-	return out, rows.Err()
+	out := make([]Aggregate, 0, len(groups))
+	for _, code := range sortedKeys(provs) {
+		out = append(out, average(provs[code], groups[code]))
+	}
+	return out, nil
 }

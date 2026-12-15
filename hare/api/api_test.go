@@ -21,17 +21,39 @@ import (
 type fakeReader struct {
 	provs  []store.Aggregate
 	cities map[string][]store.Latest
+	detail store.Latest
+	points []store.Latest
+	slots  []store.Slot
+	near   store.Nearest
 	err    error
 }
 
+func (f fakeReader) CityDetail(
+	_ context.Context, _ string, _ store.Window,
+) (store.Latest, []store.Latest, error) {
+	return f.detail, f.points, f.err
+}
+
+func (f fakeReader) NearestPoint(
+	_ context.Context, _, _ float64, _ store.Window,
+) (store.Nearest, error) {
+	return f.near, f.err
+}
+
+func (f fakeReader) Forecast(
+	_ context.Context, _ string, _ store.Window, _ time.Duration,
+) ([]store.Slot, error) {
+	return f.slots, f.err
+}
+
 func (f fakeReader) ProvinceLatest(
-	_ context.Context, _ time.Time,
+	_ context.Context, _ store.Window,
 ) ([]store.Aggregate, error) {
 	return f.provs, f.err
 }
 
 func (f fakeReader) CitiesLatest(
-	_ context.Context, province string, _ time.Time,
+	_ context.Context, province string, _ store.Window,
 ) ([]store.Latest, error) {
 	return f.cities[province], f.err
 }
@@ -160,4 +182,85 @@ func TestCancelledIsNotAnError(t *testing.T) {
 
 	assert.Contains(t, out.String(), "level=INFO")
 	assert.NotContains(t, out.String(), "level=ERROR")
+}
+
+// TestPoints tests a city with its forecast points.
+func TestPoints(t *testing.T) {
+	f := fakeReader{
+		detail: store.Latest{
+			Region: store.Region{Code: "12.12", Name: "Toba"},
+			TempC:  f64(26.04), Points: 2, Condition: "Hujan Ringan",
+		},
+		points: []store.Latest{{
+			Region: store.Region{
+				Code: "12.12.01.2001", Name: "Desa"},
+			TempC:   f64(25),
+			Village: "Laguboti", District: "Laguboti",
+			Condition: "Berawan",
+		}, {
+			Region: store.Region{
+				Code: "12.12.02.2001", Name: "Lain"},
+			TempC: f64(27.1),
+		}},
+	}
+	rec := do(f, http.MethodGet, "/api/v1/cities/12.12/points")
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var got struct {
+		Attribution string
+		Data        CityDetail
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+	assert.Equal(t, Attribution, got.Attribution)
+	assert.Equal(t, 2, got.Data.City.Points)
+	assert.Equal(t, "Hujan Ringan", got.Data.City.Condition)
+	assert.InDelta(t, 26.0, *got.Data.City.TempC, 0.001)
+	require.Len(t, got.Data.Points, 2)
+	assert.Equal(t, "Laguboti", got.Data.Points[0].Village)
+	// without a village name the region name stands in
+	assert.Equal(t, "Lain", got.Data.Points[1].Village)
+
+	none := fakeReader{err: store.ErrNoData}
+	rec = do(none, http.MethodGet, "/api/v1/cities/99.99/points")
+	assert.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+// TestForecast tests the coming days of a city.
+func TestForecast(t *testing.T) {
+	at := time.Date(2026, 12, 15, 17, 0, 0, 0, time.UTC)
+	f := fakeReader{slots: []store.Slot{
+		{At: at, TempC: f64(27.04), RainMM: f64(2),
+			Condition: "Hujan Ringan", Points: []store.SlotPoint{
+				{Code: "a", TempC: f64(26), Condition: "Berawan"},
+				{Code: "b", TempC: f64(28.1),
+					Condition: "Hujan Ringan"},
+			}},
+		{At: at.Add(3 * time.Hour), TempC: f64(30),
+			Condition: "Cerah"},
+	}}
+	rec := do(f, http.MethodGet, "/api/v1/cities/12.12/forecast")
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var got struct {
+		Attribution string
+		Data        Forecast
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+	assert.Equal(t, Attribution, got.Attribution)
+	require.Len(t, got.Data.Slots, 2)
+	assert.InDelta(t, 27.0, *got.Data.Slots[0].TempC, 0.001)
+	assert.Len(t, got.Data.Slots[0].Points, 2)
+	// 17:00 and 20:00 UTC are 00:00 and 03:00 the next day in WIB
+	require.Len(t, got.Data.Days, 1)
+	assert.Equal(t, "2026-12-16", got.Data.Days[0].Date)
+	assert.Equal(t, "Hujan Ringan", got.Data.Days[0].Condition)
+	assert.InDelta(t, 27.0, *got.Data.Days[0].TempMin, 0.1)
+	assert.InDelta(t, 30.0, *got.Data.Days[0].TempMax, 0.1)
+
+	none := do(fakeReader{}, http.MethodGet,
+		"/api/v1/cities/99.99/forecast")
+	assert.Equal(t, http.StatusNotFound, none.Code)
+	bad := do(fakeReader{err: store.ErrNoData}, http.MethodGet,
+		"/api/v1/cities/12.12/forecast")
+	assert.Equal(t, http.StatusInternalServerError, bad.Code)
 }
