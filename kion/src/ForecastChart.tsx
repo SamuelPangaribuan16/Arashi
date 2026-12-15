@@ -69,7 +69,7 @@ export default function ForecastChart({ slots, show }: Props) {
 
 	return (
 		<svg
-			viewBox={`0 0 ${W} 140`}
+			viewBox={`0 0 ${W} 152`}
 			role="img"
 			aria-label="Grafik suhu dan hujan"
 			className="w-full"
@@ -94,7 +94,7 @@ export default function ForecastChart({ slots, show }: Props) {
 			))}
 			<polyline points={line} fill="none" strokeWidth="2"
 				className="stroke-cyan-700" />
-			<text x={LEFT} y="138" className="fill-slate-500
+			<text x={LEFT} y="149" className="fill-slate-500
 				text-[10px]">hujan hingga {peak} mm per slot</text>
 		</svg>
 	);

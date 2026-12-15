@@ -37,7 +37,7 @@ export default function ForecastPanel({ forecast, points }: Props) {
 	return (
 		<section className="border-b border-slate-200 p-4">
 			<h3 className="text-sm font-bold">Prakiraan 3 hari</h3>
-			<ul className="mt-2 flex gap-2">
+			<ul className="mt-2 flex max-w-lg gap-2">
 				{forecast.days.map((d) => (
 					<DayCard key={d.date} day={d} />
 				))}
@@ -59,10 +59,12 @@ export default function ForecastPanel({ forecast, points }: Props) {
 					</button>
 				))}
 			</div>
-			<ForecastChart slots={forecast.slots} show={show} />
-			<p className="text-xs text-slate-500">
-				Per 3 jam, waktu WIB. Garis suhu, batang hujan.
-			</p>
+			<div className="max-w-lg">
+				<ForecastChart slots={forecast.slots} show={show} />
+				<p className="text-xs text-slate-500">
+					Per 3 jam, waktu WIB. Garis suhu, batang hujan.
+				</p>
+			</div>
 		</section>
 	);
 }

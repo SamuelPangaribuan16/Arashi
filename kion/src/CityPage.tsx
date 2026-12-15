@@ -12,6 +12,7 @@ import CityPanel from './CityPanel';
 import type { Found } from './CityPanel';
 import { EMPTY } from './geo';
 import Header from './Header';
+import Layout from './Layout';
 import { nearestOf } from './place';
 import PointMap from './PointMap';
 import type { Spot } from './PointMap';
@@ -101,8 +102,7 @@ function Side({ code, d, found }: {
 	code: string; d: Data; found?: Found;
 }) {
 	return (
-		<aside className="w-[380px] overflow-y-auto border-l
-			border-slate-200 bg-white">
+		<>
 			{d.detail && (
 				<CityPanel
 					province={code}
@@ -116,7 +116,7 @@ function Side({ code, d, found }: {
 			{d.failed && (
 				<Note>Gagal memuat data. Pastikan API hare jalan.</Note>
 			)}
-		</aside>
+		</>
 	);
 }
 
@@ -131,31 +131,28 @@ export default function CityPage() {
 	const list = d.provinces?.data;
 
 	return (
-		<div className="flex h-screen flex-col bg-slate-100
-			text-slate-900">
-			<Header
-				provinces={list}
-				updated={d.detail?.city.observed_at}
-				username={session.username}
-				isAdmin={session.isAdmin}
-				onPick={(c) => navigate(`/provinsi/${c}`)}
-				onLogout={session.logout}
-			/>
-			<div className="flex min-h-0 flex-1">
-				<section className="relative flex-1">
-					<PointMap
-						boundary={d.boundary}
-						points={d.detail?.points ?? []}
-						spot={spot}
-						hit={found?.code}
-					/>
-				</section>
-				<Side code={code} d={d} found={found} />
-			</div>
-			<footer className="border-t border-slate-200 bg-white px-4
-				py-1 text-xs text-slate-500">
-				{d.attribution ?? ATTRIBUTION}
-			</footer>
-		</div>
+		<Layout
+			header={(
+				<Header
+					provinces={list}
+					updated={d.detail?.city.observed_at}
+					username={session.username}
+					isAdmin={session.isAdmin}
+					onPick={(c) => navigate(`/provinsi/${c}`)}
+					onLogout={session.logout}
+				/>
+			)}
+			map={(
+				<PointMap
+					boundary={d.boundary}
+					points={d.detail?.points ?? []}
+					spot={spot}
+					hit={found?.code}
+				/>
+			)}
+			footer={d.attribution ?? ATTRIBUTION}
+		>
+			<Side code={code} d={d} found={found} />
+		</Layout>
 	);
 }

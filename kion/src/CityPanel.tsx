@@ -7,8 +7,8 @@ import { Metric } from './Sidebar';
 
 function Point({ p, hit }: { p: PointItem; hit: boolean }) {
 	return (
-		<li className={hit ? 'bg-amber-50 px-4 py-3 text-sm'
-			: 'px-4 py-3 text-sm'}>
+		<li className={'rounded-lg border p-3 text-sm ' + (hit
+			? 'border-amber-300 bg-amber-50' : 'border-slate-200')}>
 			<p className="font-semibold">{p.village || p.code}</p>
 			<p className="text-xs text-slate-500">
 				{p.district && `Kec. ${p.district}`}
@@ -69,26 +69,34 @@ export default function CityPanel(
 				</Link>
 				<h2 className="mt-1 text-xl font-bold">{c.name}</h2>
 				{found && <FoundNote found={found} />}
-				<p className="mt-3 text-5xl font-bold">
-					{c.temp_c?.toFixed(1) ?? '–'}
-					<sup className="text-xl font-semibold">°C</sup>
-				</p>
-				<p className="text-sm font-medium">
-					{c.condition || '–'}
-				</p>
-				<p className="text-xs text-slate-500">
-					{n > 0
-						? `rata-rata dari ${n} titik; kondisi diambil `
-							+ 'yang terburuk'
-						: 'belum ada titik prakiraan'}
-				</p>
-				<div className="mt-3 grid grid-cols-3 gap-2">
-					<Metric label="Kelembapan"
-						value={fmt(c.humidity, '%')} />
-					<Metric label="Curah hujan"
-						value={fmt(c.rain_mm, 'mm')} />
-					<Metric label="Angin"
-						value={fmt(c.wind_ms, 'm/s')} />
+				<div className="mt-2 flex flex-wrap items-end gap-x-8
+					gap-y-3">
+					<div>
+						<p className="text-5xl font-bold">
+							{c.temp_c?.toFixed(1) ?? '–'}
+							<sup className="text-xl font-semibold">
+								°C
+							</sup>
+						</p>
+						<p className="text-sm font-medium">
+							{c.condition || '–'}
+						</p>
+						<p className="text-xs text-slate-500">
+							{n > 0
+								? `rata-rata dari ${n} titik; kondisi `
+									+ 'diambil yang terburuk'
+								: 'belum ada titik prakiraan'}
+						</p>
+					</div>
+					<div className="grid min-w-[240px] max-w-md flex-1
+						grid-cols-3 gap-2">
+						<Metric label="Kelembapan"
+							value={fmt(c.humidity, '%')} />
+						<Metric label="Curah hujan"
+							value={fmt(c.rain_mm, 'mm')} />
+						<Metric label="Angin"
+							value={fmt(c.wind_ms, 'm/s')} />
+					</div>
 				</div>
 			</div>
 			{forecast && forecast.slots.length > 0 && (
@@ -97,7 +105,8 @@ export default function CityPanel(
 					points={detail.points}
 				/>
 			)}
-			<ul className="divide-y divide-slate-200">
+			<ul className="grid gap-2 p-3 sm:grid-cols-3
+				lg:grid-cols-2">
 				{detail.points.map((p) => (
 					<Point
 						key={p.code}

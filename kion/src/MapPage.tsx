@@ -13,6 +13,7 @@ import { EMPTY, mergeWeather } from './geo';
 import { useSession } from './auth';
 import Legend from './Legend';
 import Header from './Header';
+import Layout from './Layout';
 import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
 import WeatherMap from './WeatherMap';
 
@@ -79,8 +80,7 @@ interface AsideProps {
 
 function Aside(p: AsideProps) {
 	return (
-		<aside className="w-[380px] overflow-y-auto border-l
-			border-slate-200 bg-white">
+		<>
 			{p.code && (
 				<ProvinceHead code={p.code} province={p.province} />
 			)}
@@ -91,7 +91,7 @@ function Aside(p: AsideProps) {
 			{p.code && p.cities && (
 				<CityList items={p.cities} onPick={p.onPick} />
 			)}
-		</aside>
+		</>
 	);
 }
 
@@ -113,42 +113,37 @@ export default function MapPage() {
 	const province = list?.find((p) => p.code === code);
 
 	return (
-		<div className="flex h-screen flex-col bg-slate-100
-			text-slate-900">
-			<Header
-				provinces={list}
-				updated={province?.observed_at}
-				username={session.username}
-				isAdmin={session.isAdmin}
-				onPick={(c) => navigate(`/provinsi/${c}`)}
-				onLogout={session.logout}
-			/>
-			<div className="flex min-h-0 flex-1">
-				<section className="relative flex-1">
-					<WeatherMap
-						data={d.data}
-						fitKey={code ?? 'national'}
-						selected={null}
-						onSelect={pick}
-					/>
-					<div className="absolute bottom-3 left-3 z-[1000]">
-						<Legend />
-					</div>
-				</section>
-				<Aside
-					code={code}
-					province={province}
+		<Layout
+			header={(
+				<Header
 					provinces={list}
-					cities={d.cities?.data}
-					failed={d.failed}
-					loading={d.loading}
-					onPick={pick}
+					updated={province?.observed_at}
+					username={session.username}
+					isAdmin={session.isAdmin}
+					onPick={(c) => navigate(`/provinsi/${c}`)}
+					onLogout={session.logout}
 				/>
-			</div>
-			<footer className="border-t border-slate-200 bg-white px-4
-				py-1 text-xs text-slate-500">
-				{d.provinces?.attribution ?? ATTRIBUTION}
-			</footer>
-		</div>
+			)}
+			map={(
+				<WeatherMap
+					data={d.data}
+					fitKey={code ?? 'national'}
+					selected={null}
+					onSelect={pick}
+				/>
+			)}
+			legend={<Legend />}
+			footer={d.provinces?.attribution ?? ATTRIBUTION}
+		>
+			<Aside
+				code={code}
+				province={province}
+				provinces={list}
+				cities={d.cities?.data}
+				failed={d.failed}
+				loading={d.loading}
+				onPick={pick}
+			/>
+		</Layout>
 	);
 }

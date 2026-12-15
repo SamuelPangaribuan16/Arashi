@@ -236,6 +236,19 @@ describe('App', () => {
 		expect(screen.getByText(ATTR)).toBeInTheDocument();
 	});
 
+	it('keeps the data and a small map side by side', async () => {
+		renderAt('/provinsi/31');
+		const data = await screen.findByRole('region', { name: 'Data' });
+		const map = screen.getByRole('region', { name: 'Peta' });
+		// the data comes after the map, so a phone shows the map first
+		expect(map.compareDocumentPosition(data)
+			& Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(await within(data).findByText('Jakarta Pusat'))
+			.toBeInTheDocument();
+		expect(within(map).getByText('Suhu rata-rata'))
+			.toBeInTheDocument();
+	});
+
 	it('opens a province and shows its cities', async () => {
 		renderAt('/');
 		await userEvent.click(await screen.findByText('DKI Jakarta'));

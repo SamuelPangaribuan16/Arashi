@@ -46,6 +46,19 @@ body,
 	font-size: 12px;
 }
 
+/* a phone map is small: keep the cards short */
+@media (max-width: 639px) {
+	.pt-card {
+		min-width: 0;
+		padding: 3px 6px;
+	}
+
+	.pt-s,
+	.pt-c {
+		display: none;
+	}
+}
+
 /* forecast points on the satellite map */
 .pt-icon {
 	background: none;

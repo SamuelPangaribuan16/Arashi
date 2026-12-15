@@ -51,7 +51,7 @@ function styleOf(f: Feature, mode: Mode) {
 
 function newMap(el: HTMLElement): LMap {
 	const m = createMap(el, {
-		minZoom: 4, maxZoom: 12, zoomSnap: 0.25,
+		minZoom: 3, maxZoom: 12, zoomSnap: 0.25,
 		maxBounds: INDONESIA, maxBoundsViscosity: 0.8,
 	});
 	m.setView([-2.5, 118], 4);
@@ -159,7 +159,7 @@ function fit(m: LMap, p: Props, fitted: { current: string }) {
 	}
 	fitted.current = p.fitKey;
 	m.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], {
-		padding: [8, 8], animate: false,
+		padding: [16, 16], animate: false,
 	});
 }
 
@@ -179,6 +179,8 @@ export default function WeatherMap(props: Props) {
 	useEffect(() => {
 		const m = newMap(box.current as HTMLElement);
 		m.on('zoomend moveend', () => relabel(m, drawn.current));
+		// a turned phone or a resized window: fit the map again
+		m.on('resize', () => fit(m, live.current, { current: '' }));
 		map.current = m;
 		return () => {
 			m.remove();

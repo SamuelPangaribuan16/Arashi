@@ -4,7 +4,10 @@ import { tempColor } from './geo';
 import { fmt } from './format';
 
 const ROW =
-	'flex w-full items-center justify-between px-3 py-2 text-left';
+	'flex w-full items-center justify-between gap-2 rounded-lg '
+	+ 'border border-slate-200 px-3 py-3 text-left hover:bg-slate-50 '
+	+ 'sm:py-2';
+const GRID = 'grid gap-2 p-3 sm:grid-cols-2';
 const CHIP =
 	'flex shrink-0 items-center gap-1.5 whitespace-nowrap '
 	+ 'text-sm font-medium';
@@ -36,7 +39,7 @@ interface ProvinceListProps {
 /** All provinces, for the national view. */
 export function ProvinceList({ items, onPick }: ProvinceListProps) {
 	return (
-		<ul className="divide-y divide-slate-200">
+		<ul className={GRID}>
 			{byName(items).map((p) => (
 				<li key={p.code}>
 					<button
@@ -84,15 +87,21 @@ export function ProvinceHead({ code, province: p }: HeadProps) {
 				{p?.name ?? code}
 			</h2>
 			{p && (
-				<>
-					<p className="mt-3 text-5xl font-bold">
-						{p.temp_c?.toFixed(1) ?? '–'}
-						<sup className="text-xl font-semibold">°C</sup>
-					</p>
-					<p className="text-xs text-slate-500">
-						rata-rata dari {p.cities} kota/kabupaten
-					</p>
-					<div className="mt-3 grid grid-cols-3 gap-2">
+				<div className="mt-2 flex flex-wrap items-end gap-x-8
+					gap-y-3">
+					<div>
+						<p className="text-5xl font-bold">
+							{p.temp_c?.toFixed(1) ?? '–'}
+							<sup className="text-xl font-semibold">
+								°C
+							</sup>
+						</p>
+						<p className="text-xs text-slate-500">
+							rata-rata dari {p.cities} kota/kabupaten
+						</p>
+					</div>
+					<div className="grid min-w-[240px] max-w-md flex-1
+						grid-cols-3 gap-2">
 						<Metric
 							label="Kelembapan"
 							value={fmt(p.humidity, '%')}
@@ -106,7 +115,7 @@ export function ProvinceHead({ code, province: p }: HeadProps) {
 							value={fmt(p.wind_ms, 'm/s')}
 						/>
 					</div>
-				</>
+				</div>
 			)}
 		</div>
 	);
@@ -132,7 +141,7 @@ function sourceOf(c: CityItem): string {
 /** Cities of one province; picking one opens its own view. */
 export function CityList({ items, onPick }: CityListProps) {
 	return (
-		<ul className="divide-y divide-slate-200">
+		<ul className={GRID}>
 			{byName(items).map((c) => (
 				<li key={c.code}>
 					<button
