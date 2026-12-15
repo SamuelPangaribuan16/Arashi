@@ -1,24 +1,39 @@
 import type { CityDetail, Forecast, PointItem } from './api';
 import ForecastPanel from './ForecastPanel';
 import { fmt, wib } from './format';
+import { tempColor } from './geo';
 import { FAR_KM } from './place';
 import { Metric } from './Sidebar';
 
+function Mini({ label, value }: Record<string, string>) {
+	return (
+		<div>
+			<dt className="text-slate-500">{label}</dt>
+			<dd className="font-medium">{value}</dd>
+		</div>
+	);
+}
+
 function Point({ p, hit }: { p: PointItem; hit: boolean }) {
 	return (
-		<li className={'rounded-lg border p-3 text-sm ' + (hit
-			? 'border-amber-300 bg-amber-50' : 'border-slate-200')}>
+		<li
+			className={'rounded-xl border-l-4 p-3 text-sm '
+				+ (hit ? 'bg-amber-50' : 'bg-slate-50')}
+			style={{ borderLeftColor: tempColor(p.temp_c) }}
+		>
 			<p className="font-semibold">{p.village || p.code}</p>
 			<p className="text-xs text-slate-500">
 				{p.district && `Kec. ${p.district}`}
 			</p>
 			<p className="mt-1">
-				<b>{fmt(p.temp_c, '°C')}</b> · {p.condition || '–'}
+				<b className="text-lg">{fmt(p.temp_c, '°C')}</b>
+				{' · '}{p.condition || '–'}
 			</p>
-			<p className="text-slate-700">
-				Kelembapan {fmt(p.humidity, '%')} · Angin{' '}
-				{fmt(p.wind_ms, 'm/s')} · Hujan {fmt(p.rain_mm, 'mm')}
-			</p>
+			<dl className="mt-2 grid grid-cols-3 gap-1 text-xs">
+				<Mini label="Lembap" value={fmt(p.humidity, '%')} />
+				<Mini label="Angin" value={fmt(p.wind_ms, 'm/s')} />
+				<Mini label="Hujan" value={fmt(p.rain_mm, 'mm')} />
+			</dl>
 			<p className="text-xs text-slate-500">
 				Prakiraan untuk {wib(p.observed_at)}
 			</p>
@@ -60,7 +75,7 @@ export default function CityPanel(
 	const n = detail.points.length;
 	return (
 		<>
-			<div className="border-b border-slate-200 p-4">
+			<div className="border-b border-slate-100 p-4 sm:p-5">
 				<h2 className="text-xl font-bold">{c.name}</h2>
 				{found && <FoundNote found={found} />}
 				<div className="mt-2 flex flex-wrap items-end gap-x-8
@@ -99,8 +114,7 @@ export default function CityPanel(
 					points={detail.points}
 				/>
 			)}
-			<ul className="grid gap-2 p-3 sm:grid-cols-3
-				lg:grid-cols-2">
+			<ul className="grid gap-2 p-4 @xl:grid-cols-3 sm:p-5">
 				{detail.points.map((p) => (
 					<Point
 						key={p.code}

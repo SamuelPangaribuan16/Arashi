@@ -1,34 +1,7 @@
 import type { CityItem, ProvinceItem } from './api';
-import { tempColor } from './geo';
 import { fmt } from './format';
-
-const ROW =
-	'flex w-full items-center justify-between gap-2 rounded-lg '
-	+ 'border border-slate-200 px-3 py-3 text-left hover:bg-slate-50 '
-	+ 'sm:py-2';
-const GRID = 'grid gap-2 p-3 sm:grid-cols-2';
-const CHIP =
-	'flex shrink-0 items-center gap-1.5 whitespace-nowrap '
-	+ 'text-sm font-medium';
-
-const PLACE = 'block text-xs text-slate-500';
-
-function Chip({ temp }: { temp: number | null }) {
-	return (
-		<span className={CHIP}>
-			<span
-				className="h-3 w-3 rounded-full"
-				style={{ background: tempColor(temp) }}
-			/>
-			{fmt(temp, '°C')}
-		</span>
-	);
-}
-
-function byName<T extends { name: string }>(items: T[]): T[] {
-	const cmp = (a: T, b: T) => a.name.localeCompare(b.name, 'id');
-	return [...items].sort(cmp);
-}
+import Ranked from './Ranked';
+import type { Row } from './Ranked';
 
 interface ProvinceListProps {
 	items: ProvinceItem[];
@@ -37,31 +10,18 @@ interface ProvinceListProps {
 
 /** All provinces, for the national view. */
 export function ProvinceList({ items, onPick }: ProvinceListProps) {
-	return (
-		<ul className={GRID}>
-			{byName(items).map((p) => (
-				<li key={p.code}>
-					<button
-						className={ROW}
-						onClick={() => onPick(p.code)}
-					>
-						<span>
-							<span className="block">{p.name}</span>
-							<span className="text-xs text-slate-500">
-								rata-rata {p.cities} kota/kabupaten
-							</span>
-						</span>
-						<Chip temp={p.temp_c} />
-					</button>
-				</li>
-			))}
-		</ul>
-	);
+	const rows: Row[] = items.map((p) => ({
+		code: p.code,
+		name: p.name,
+		sub: `rata-rata ${p.cities} kota/kabupaten`,
+		temp: p.temp_c,
+	}));
+	return <Ranked rows={rows} onPick={onPick} />;
 }
 
 export function Metric({ label, value }: Record<string, string>) {
 	return (
-		<div className="rounded-lg border border-slate-200 p-2">
+		<div className="rounded-xl bg-slate-50 p-2.5">
 			<span className="block text-[11px] text-slate-500">
 				{label}
 			</span>
@@ -78,7 +38,7 @@ interface HeadProps {
 /** Province name and its average, on top of the city list. */
 export function ProvinceHead({ code, province: p }: HeadProps) {
 	return (
-		<div className="border-b border-slate-200 p-4">
+		<div className="border-b border-slate-100 p-4 sm:p-5">
 			<h2 className="text-xl font-bold">
 				{p?.name ?? code}
 			</h2>
@@ -136,22 +96,12 @@ function sourceOf(c: CityItem): string {
 
 /** Cities of one province; picking one opens its own view. */
 export function CityList({ items, onPick }: CityListProps) {
-	return (
-		<ul className={GRID}>
-			{byName(items).map((c) => (
-				<li key={c.code}>
-					<button
-						className={ROW}
-						onClick={() => onPick(c.code)}
-					>
-						<span>
-							<span className="block">{c.name}</span>
-							<span className={PLACE}>{sourceOf(c)}</span>
-						</span>
-						<Chip temp={c.temp_c} />
-					</button>
-				</li>
-			))}
-		</ul>
-	);
+	const rows: Row[] = items.map((c) => ({
+		code: c.code,
+		name: c.name,
+		sub: sourceOf(c),
+		temp: c.temp_c,
+		note: c.condition,
+	}));
+	return <Ranked rows={rows} onPick={onPick} />;
 }

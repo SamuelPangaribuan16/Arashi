@@ -8,8 +8,8 @@ function DayCard({ day }: { day: Day }) {
 		? '–'
 		: `${Math.round(day.temp_min)}–${Math.round(day.temp_max)}°C`;
 	return (
-		<li className="flex-1 rounded-lg border border-slate-200 p-2
-			text-center text-xs">
+		<li className="flex-1 rounded-xl bg-slate-50 p-2.5 text-center
+			text-xs">
 			<b className="block text-sm">{dayLabel(day.date)}</b>
 			<span className="block font-semibold">{range}</span>
 			<span className="block text-slate-600">
@@ -35,35 +35,37 @@ const OFF = TAB + 'border-slate-300 text-slate-700';
 export default function ForecastPanel({ forecast, points }: Props) {
 	const [show, setShow] = useState('avg');
 	return (
-		<section className="border-b border-slate-200 p-4">
+		<section className="border-b border-slate-100 p-4 sm:p-5">
 			<h3 className="text-sm font-bold">Prakiraan 3 hari</h3>
-			<ul className="mt-2 flex max-w-lg gap-2">
-				{forecast.days.map((d) => (
-					<DayCard key={d.date} day={d} />
-				))}
-			</ul>
-			<div className="mt-3 flex flex-wrap gap-1">
-				<button
-					className={show === 'avg' ? ON : OFF}
-					onClick={() => setShow('avg')}
-				>
-					Rata-rata
-				</button>
-				{points.map((p) => (
-					<button
-						key={p.code}
-						className={show === p.code ? ON : OFF}
-						onClick={() => setShow(p.code)}
-					>
-						{p.village || p.code}
-					</button>
-				))}
-			</div>
-			<div className="max-w-lg">
-				<ForecastChart slots={forecast.slots} show={show} />
-				<p className="text-xs text-slate-500">
-					Per 3 jam, waktu WIB. Garis suhu, batang hujan.
-				</p>
+			<div className="mt-3 grid gap-4 @xl:grid-cols-[170px_1fr]">
+				<ul className="flex gap-2 @xl:flex-col">
+					{forecast.days.map((d) => (
+						<DayCard key={d.date} day={d} />
+					))}
+				</ul>
+				<div className="min-w-0">
+					<div className="flex flex-wrap gap-1">
+						<button
+							className={show === 'avg' ? ON : OFF}
+							onClick={() => setShow('avg')}
+						>
+							Rata-rata
+						</button>
+						{points.map((p) => (
+							<button
+								key={p.code}
+								className={show === p.code ? ON : OFF}
+								onClick={() => setShow(p.code)}
+							>
+								{p.village || p.code}
+							</button>
+						))}
+					</div>
+					<ForecastChart slots={forecast.slots} show={show} />
+					<p className="text-xs text-slate-500">
+						Per 3 jam, waktu WIB. Garis suhu, batang hujan.
+					</p>
+				</div>
 			</div>
 		</section>
 	);

@@ -43,7 +43,7 @@ export default function Crumbs({ items }: { items: Crumb[] }) {
 	return (
 		<nav
 			aria-label="Navigasi wilayah"
-			className="sticky top-0 z-[1100] border-b border-slate-200
+			className="sticky top-0 z-[1100] border-b border-slate-100
 				bg-white/95 px-3 backdrop-blur"
 		>
 			<ol className="flex items-center gap-1 text-sm">
