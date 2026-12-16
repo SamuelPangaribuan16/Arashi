@@ -53,3 +53,6 @@ export function oldest(
 		(s): s is string => !!s && !Number.isNaN(Date.parse(s)));
 	return ok.sort((a, b) => Date.parse(a) - Date.parse(b))[0];
 }
+
+/** How often pages ask the API for newer data. */
+export const REFRESH_MS = 60 * 1000;

@@ -26,6 +26,7 @@ func TestCitiesLatest(t *testing.T) {
 	bandung := mk("32.73", LevelCity, &jbr)
 
 	t0 := time.Date(2026, 12, 10, 3, 0, 0, 0, time.UTC)
+	fetched := time.Now() // one crawl
 	for _, o := range []struct {
 		id   int
 		at   time.Time
@@ -38,7 +39,7 @@ func TestCitiesLatest(t *testing.T) {
 	} {
 		require.NoError(t, s.SaveObservation(ctx, Observation{
 			RegionID: o.id, Source: "bmkg", ObservedAt: o.at,
-			TempC: ptr(o.temp)}))
+			TempC: ptr(o.temp), FetchedAt: fetched}))
 	}
 
 	got, err := s.CitiesLatest(ctx, "31", Window{t0, 6 * time.Hour})
@@ -361,4 +362,48 @@ func TestOldDataStillShown(t *testing.T) {
 	none, err := s.CitiesLatest(ctx, "12", Window{now, time.Hour})
 	require.NoError(t, err)
 	assert.Empty(t, none)
+}
+
+// TestShiftedSlots tests that a later crawl with other slot hours
+// replaces the earlier forecast, without touching what came before it.
+func TestShiftedSlots(t *testing.T) {
+	s, ctx := newTestStore(t)
+	prov, err := s.UpsertRegion(ctx, Region{
+		Code: "12", Name: "Sumut", Level: LevelProvince})
+	require.NoError(t, err)
+	city, err := s.UpsertRegion(ctx, Region{
+		Code: "12.12", Name: "Toba", Level: LevelCity,
+		ParentID: &prov})
+	require.NoError(t, err)
+
+	t0 := time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC)
+	save := func(fetched time.Time, temp float64, hours ...int) {
+		var obs []Observation
+		for _, h := range hours {
+			obs = append(obs, Observation{
+				RegionID: city, Source: "bmkg",
+				ObservedAt: t0.Add(time.Duration(h) * time.Hour),
+				TempC:      ptr(temp), FetchedAt: fetched})
+		}
+		require.NoError(t, s.SaveObservations(ctx, obs))
+	}
+	save(t0.Add(-15*time.Hour), 20, 1, 4, 7, 10)
+	save(t0.Add(3*time.Hour), 30, 3, 6, 9)
+
+	// 07:20 is nearest to the old 07:00 slot
+	w := Window{t0.Add(7*time.Hour + 20*time.Minute), 48 * time.Hour}
+	got, err := s.CitiesLatest(ctx, "12", w)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.InDelta(t, 30, *got[0].TempC, 0.01)
+
+	w.Now = t0.Add(2 * time.Hour)
+	slots, err := s.Forecast(ctx, "12.12", w, 24*time.Hour)
+	require.NoError(t, err)
+	var hours []int
+	for _, x := range slots {
+		hours = append(hours, x.At.Hour())
+	}
+	// 01:00 came before the later crawl began, so it stays
+	assert.Equal(t, []int{1, 3, 6, 9}, hours)
 }

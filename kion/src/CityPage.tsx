@@ -12,32 +12,31 @@ import CityPanel from './CityPanel';
 import Crumbs, { cityTrail } from './Crumbs';
 import type { Found } from './CityPanel';
 import { EMPTY } from './geo';
+import { REFRESH_MS } from './format';
 import Header from './Header';
 import Layout from './Layout';
 import { nearestOf } from './place';
 import PointMap from './PointMap';
 import type { Spot } from './PointMap';
 
-const REFRESH = 10 * 60 * 1000;
-
 /** Server data for one city: its points and its outline. */
 function useCityData(province: string, city: string) {
 	const detail = useQuery({
 		queryKey: ['points', city],
 		queryFn: () => fetchCityPoints(city),
-		refetchInterval: REFRESH,
+		refetchInterval: REFRESH_MS,
 		retry: false,
 	});
 	const forecast = useQuery({
 		queryKey: ['forecast', city],
 		queryFn: () => fetchForecast(city),
-		refetchInterval: REFRESH,
+		refetchInterval: REFRESH_MS,
 		retry: false,
 	});
 	const provinces = useQuery({
 		queryKey: ['provinces'],
 		queryFn: fetchProvinces,
-		refetchInterval: REFRESH,
+		refetchInterval: REFRESH_MS,
 	});
 	const geo = useQuery({
 		queryKey: ['geo', province],

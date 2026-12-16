@@ -9,7 +9,7 @@ import {
 } from './api';
 import { ApiError } from './api';
 import type { CityItem, ProvinceItem } from './api';
-import { oldest } from './format';
+import { oldest, REFRESH_MS } from './format';
 import { EMPTY, mergeWeather } from './geo';
 import { useSession } from './auth';
 import Legend from './Legend';
@@ -19,20 +19,18 @@ import Layout from './Layout';
 import { CityList, ProvinceHead, ProvinceList } from './Sidebar';
 import WeatherMap from './WeatherMap';
 
-const REFRESH = 10 * 60 * 1000;
-
 /** Server data for the national map, or for one province. */
 function useMapData(code?: string) {
 	const provinces = useQuery({
 		queryKey: ['provinces'],
 		queryFn: fetchProvinces,
-		refetchInterval: REFRESH,
+		refetchInterval: REFRESH_MS,
 	});
 	const cities = useQuery({
 		queryKey: ['cities', code],
 		queryFn: () => fetchCities(code ?? ''),
 		enabled: !!code,
-		refetchInterval: REFRESH,
+		refetchInterval: REFRESH_MS,
 	});
 	const geo = useQuery({
 		queryKey: ['geo', code ?? 'provinces'],

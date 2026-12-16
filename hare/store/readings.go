@@ -83,6 +83,15 @@ type reading struct {
 	Latest
 }
 
+// notSuperseded drops a slot o that a later crawl of the same place
+// has moved past. BMKG may shift its slot hours between forecasts, so
+// old rows are not all overwritten.
+const notSuperseded = `NOT EXISTS (
+	SELECT 1 FROM observations n
+	WHERE n.region_id = o.region_id AND n.source_id = o.source_id
+		AND n.fetched_at > o.fetched_at
+		AND n.observed_at <= o.observed_at)`
+
 const readingSQL = `
 	WITH latest AS (
 		SELECT DISTINCT ON (o.region_id)
@@ -95,6 +104,7 @@ const readingSQL = `
 		JOIN sources s ON s.id = o.source_id
 		WHERE s.name = 'bmkg' AND o.fetched_at >= $1
 			AND o.observed_at BETWEEN $2 AND $3
+			AND ` + notSuperseded + `
 		ORDER BY o.region_id,
 			abs(extract(epoch FROM o.observed_at - $4::timestamptz)),
 			o.observed_at

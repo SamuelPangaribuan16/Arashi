@@ -52,6 +52,7 @@ const forecastSQL = `
 	WHERE s.name = 'bmkg' AND c.level = 'city' AND c.code = $1
 		AND o.fetched_at >= $2
 		AND o.observed_at BETWEEN $3 AND $4
+		AND ` + notSuperseded + `
 		AND (r.level = 'point' OR NOT EXISTS (
 			SELECT 1 FROM regions x
 			WHERE x.parent_id = r.id AND x.level = 'point'))
