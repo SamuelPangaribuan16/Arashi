@@ -58,7 +58,7 @@ func New(st Reader, auth Accounts) *Server {
 	return &Server{
 		Store:  st,
 		Auth:   auth,
-		MaxAge: 12 * time.Hour,
+		MaxAge: 48 * time.Hour,
 		Origin: "http://localhost:5173",
 		limit:  newLimiter(10, time.Minute),
 		find:   newLimiter(20, time.Minute),
@@ -79,6 +79,7 @@ type ProvinceItem struct {
 	Name       string    `json:"name"`
 	Cities     int       `json:"cities"`
 	ObservedAt time.Time `json:"observed_at"`
+	FetchedAt  time.Time `json:"fetched_at"` // oldest crawl behind it
 	Weather
 }
 
@@ -91,6 +92,7 @@ type CityItem struct {
 	District   string    `json:"district"` // its kecamatan
 	Points     int       `json:"points"`   // places averaged
 	ObservedAt time.Time `json:"observed_at"`
+	FetchedAt  time.Time `json:"fetched_at"` // oldest crawl behind it
 	Weather
 }
 
@@ -207,6 +209,7 @@ func (s *Server) provinces(w http.ResponseWriter, r *http.Request) {
 		items = append(items, ProvinceItem{
 			Code: a.Region.Code, Name: a.Region.Name,
 			Cities: a.Cities, ObservedAt: a.ObservedAt.UTC(),
+			FetchedAt: a.FetchedAt.UTC(),
 			Weather: weather(
 				a.TempC, a.Humidity, a.WindMS, a.RainMM),
 		})
@@ -232,7 +235,8 @@ func cityItem(l store.Latest) CityItem {
 	return CityItem{
 		Code: l.Region.Code, Name: l.Region.Name,
 		Condition: l.Condition, ObservedAt: l.ObservedAt.UTC(),
-		Village: l.Village, District: l.District,
+		FetchedAt: l.FetchedAt.UTC(),
+		Village:   l.Village, District: l.District,
 		Points: l.Points,
 		Weather: weather(
 			l.TempC, l.Humidity, l.WindMS, l.RainMM),

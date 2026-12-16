@@ -241,6 +241,7 @@ type Latest struct {
 	Region     Region
 	Source     string
 	ObservedAt time.Time
+	FetchedAt  time.Time // when the crawl got it; oldest if averaged
 	TempC      *float64
 	Humidity   *float64
 	WindMS     *float64

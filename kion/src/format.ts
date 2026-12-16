@@ -33,3 +33,23 @@ export function wibHour(iso: string): number {
 	const d = new Date(iso);
 	return (d.getUTCHours() + 7) % 24;
 }
+
+/** Data fetched longer ago than this is shown as old. */
+export const OLD_AFTER_MS = 12 * 60 * 60 * 1000;
+
+/** True when a crawl ran more than twelve hours before `now`. */
+export function isOld(
+	iso: string | undefined, now: number = Date.now(),
+): boolean {
+	const t = iso ? new Date(iso).getTime() : NaN;
+	return !Number.isNaN(t) && now - t > OLD_AFTER_MS;
+}
+
+/** The earliest of some timestamps; undefined when none is valid. */
+export function oldest(
+	list: (string | undefined)[],
+): string | undefined {
+	const ok = list.filter(
+		(s): s is string => !!s && !Number.isNaN(Date.parse(s)));
+	return ok.sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+}

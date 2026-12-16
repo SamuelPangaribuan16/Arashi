@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import type { ProvinceItem } from './api';
-import { wib } from './format';
+import { isOld, wib } from './format';
 import { useLocate } from './locate';
 import Logo from './Logo';
 import SearchBox from './SearchBox';
 
 export interface HeaderProps {
 	provinces?: ProvinceItem[];
-	updated?: string;
+	/** When the data was fetched; the oldest crawl behind it. */
+	fetched?: string;
 	username?: string;
 	isAdmin: boolean;
 	onPick: (_code: string) => void;
@@ -35,8 +36,18 @@ export default function Header(p: HeaderProps) {
 			</div>
 			<p className="hidden text-xs text-slate-300 xl:block">
 				Prakiraan cuaca BMKG
-				{p.updated && ` · diperbarui ${wib(p.updated)}`}
+				{p.fetched && ` · diambil ${wib(p.fetched)}`}
 			</p>
+			{isOld(p.fetched) && p.fetched && (
+				<p
+					role="status"
+					className="rounded-full bg-amber-300 px-3 py-0.5
+						text-xs font-semibold text-slate-900"
+				>
+					Data lama, diambil {wib(p.fetched)}. Menunggu
+					pembaruan.
+				</p>
+			)}
 			<nav className="ml-auto flex flex-wrap items-center
 				justify-end gap-x-3 gap-y-1">
 				{p.isAdmin && (

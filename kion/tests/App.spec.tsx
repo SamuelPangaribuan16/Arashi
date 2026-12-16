@@ -56,6 +56,8 @@ const ATTR =
 const base = {
 	humidity: 72.7, wind_ms: 1.1, rain_mm: 1.3,
 	observed_at: '2026-12-10T07:00:00Z',
+	// one hour ago, so the data does not count as old
+	fetched_at: new Date(Date.now() - 3600 * 1000).toISOString(),
 };
 
 const PROVINCES = {
@@ -234,6 +236,30 @@ describe('App', () => {
 		expect(screen.getByText('Jawa Timur')).toBeInTheDocument();
 		expect(screen.getByText('30.3 °C')).toBeInTheDocument();
 		expect(screen.getByText(ATTR)).toBeInTheDocument();
+	});
+
+	it('says nothing about age while the data is fresh', async () => {
+		renderAt('/');
+		await screen.findByText('DKI Jakarta');
+		expect(screen.queryByRole('status')).not.toBeInTheDocument();
+	});
+
+	it('marks data from an old crawl, and still shows it', async () => {
+		const old = new Date(Date.now() - 30 * 3600 * 1000)
+			.toISOString();
+		vi.stubGlobal('fetch', vi.fn((url: string, init?: Init) =>
+			url.endsWith('/api/v1/provinces')
+				? reply({
+					attribution: ATTR,
+					data: PROVINCES.data.map((p) =>
+						({ ...p, fetched_at: old })),
+				})
+				: fakeFetch(url, init)));
+		renderAt('/');
+		expect(await screen.findByText('DKI Jakarta'))
+			.toBeInTheDocument();
+		expect(await screen.findByRole('status'))
+			.toHaveTextContent('Data lama');
 	});
 
 	it('keeps the data and a small map side by side', async () => {

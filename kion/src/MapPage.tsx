@@ -9,6 +9,7 @@ import {
 } from './api';
 import { ApiError } from './api';
 import type { CityItem, ProvinceItem } from './api';
+import { oldest } from './format';
 import { EMPTY, mergeWeather } from './geo';
 import { useSession } from './auth';
 import Legend from './Legend';
@@ -97,6 +98,15 @@ function Aside(p: AsideProps) {
 }
 
 /** Picking opens a province, or the city view inside a province. */
+/** The oldest crawl behind what the map shows. */
+function fetchedOf(
+	list?: ProvinceItem[], province?: ProvinceItem,
+): string | undefined {
+	return province
+		? province.fetched_at
+		: oldest((list ?? []).map((p) => p.fetched_at));
+}
+
 function useOpen(code?: string) {
 	const navigate = useNavigate();
 	return (c: string) => navigate(
@@ -123,7 +133,7 @@ export default function MapPage() {
 			header={(
 				<Header
 					provinces={list}
-					updated={province?.observed_at}
+					fetched={fetchedOf(list, province)}
 					username={session.username}
 					isAdmin={session.isAdmin}
 					onPick={(c) => navigate(`/provinsi/${c}`)}

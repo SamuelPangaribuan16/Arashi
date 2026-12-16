@@ -308,3 +308,57 @@ func TestDistanceKM(t *testing.T) {
 	// Jakarta to Surabaya is roughly 660 km
 	assert.InDelta(t, 660, distanceKM(-6.2, 106.8, -7.25, 112.75), 15)
 }
+
+// TestOldDataStillShown tests that data from an earlier crawl is
+// served until it is too old, and says when it was fetched.
+func TestOldDataStillShown(t *testing.T) {
+	s, ctx := newTestStore(t)
+	prov, err := s.UpsertRegion(ctx, Region{
+		Code: "12", Name: "Sumut", Level: LevelProvince})
+	require.NoError(t, err)
+	city, err := s.UpsertRegion(ctx, Region{
+		Code: "12.12", Name: "Toba", Level: LevelCity,
+		ParentID: &prov})
+	require.NoError(t, err)
+
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	ages := map[string]time.Duration{
+		"12.12.01.2001": 30 * time.Hour,
+		"12.12.02.2001": 2 * time.Hour,
+	}
+	for code, age := range ages {
+		id, err := s.UpsertRegion(ctx, Region{
+			Code: code, Name: code, Level: LevelPoint,
+			ParentID: &city})
+		require.NoError(t, err)
+		require.NoError(t, s.SaveObservation(ctx, Observation{
+			RegionID: id, Source: "bmkg", Condition: "Cerah",
+			ObservedAt: now, TempC: ptr(25),
+			FetchedAt: now.Add(-age)}))
+	}
+
+	// both crawls are inside the window: the older one is reported
+	got, err := s.CitiesLatest(ctx, "12", Window{now, 48 * time.Hour})
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, 2, got[0].Points)
+	assert.True(t, got[0].FetchedAt.Equal(now.Add(-30*time.Hour)))
+
+	// the province reports the oldest crawl too
+	provs, err := s.ProvinceLatest(ctx, Window{now, 48 * time.Hour})
+	require.NoError(t, err)
+	require.Len(t, provs, 1)
+	assert.True(t, provs[0].FetchedAt.Equal(now.Add(-30*time.Hour)))
+
+	// a shorter window drops the old point
+	got, err = s.CitiesLatest(ctx, "12", Window{now, 12 * time.Hour})
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, 1, got[0].Points)
+	assert.True(t, got[0].FetchedAt.Equal(now.Add(-2*time.Hour)))
+
+	// nothing is left once every crawl is too old
+	none, err := s.CitiesLatest(ctx, "12", Window{now, time.Hour})
+	require.NoError(t, err)
+	assert.Empty(t, none)
+}

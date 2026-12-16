@@ -13,6 +13,8 @@ export interface ProvinceItem extends Weather {
 	name: string;
 	cities: number;
 	observed_at: string;
+	/** When the oldest crawl behind these numbers ran. */
+	fetched_at: string;
 }
 
 export interface CityItem extends Weather {
@@ -25,6 +27,8 @@ export interface CityItem extends Weather {
 	/** How many forecast points were averaged. */
 	points: number;
 	observed_at: string;
+	/** When the oldest crawl behind these numbers ran. */
+	fetched_at: string;
 }
 
 /** One forecast point (a village) of a city. */

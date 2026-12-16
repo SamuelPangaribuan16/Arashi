@@ -138,7 +138,7 @@ export default function CityPage() {
 			header={(
 				<Header
 					provinces={list}
-					updated={d.detail?.city.observed_at}
+					fetched={d.detail?.city.fetched_at}
 					username={session.username}
 					isAdmin={session.isAdmin}
 					onPick={(c) => navigate(`/provinsi/${c}`)}

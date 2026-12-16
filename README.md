@@ -193,12 +193,14 @@ poligon dasar dari BIG masih perlu dipastikan dengan mentor.
 
 Catatan penting:
 
-- Waktu yang tampil di header adalah **waktu slot prakiraan**, bukan
-  waktu kapan data diambil.
-- API hanya menampilkan data yang diambil dalam 12 jam terakhir. Kalau
-  crawler mati lebih dari itu, peta menjadi kosong, bukan menampilkan
-  angka usang. Setelah `hare` dinyalakan, peta terisi bertahap selama
-  crawl pertama (sekitar 30 menit).
+- Waktu di header adalah **waktu data diambil** oleh crawler (yang
+  terlama bila beberapa titik berbeda), bukan waktu slot prakiraan.
+- API menampilkan data yang diambil dalam 48 jam terakhir. Data yang
+  lebih dari 12 jam diberi label "Data lama" di header, dan peta
+  tetap terisi dari jam prakiraan yang paling dekat dengan sekarang.
+  Prakiraan ke depannya lebih pendek sampai crawl baru selesai
+  (sekitar 30 menit), lalu tampilan diperbarui sendiri (tiap 10
+  menit). Lebih dari 48 jam peta kosong, bukan menampilkan angka usang.
 - Crawler dan API bisa jalan dalam satu proses
   (`hare -listen ... -every 6h`). Kalau proses itu berhenti, pembaruan
   ikut berhenti.

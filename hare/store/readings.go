@@ -37,6 +37,14 @@ func worse(a, b string) string {
 	return a
 }
 
+// older returns the earlier of two times; a zero one loses.
+func older(a, b time.Time) time.Time {
+	if a.IsZero() || (!b.IsZero() && b.Before(a)) {
+		return b
+	}
+	return a
+}
+
 // mean averages the values that are known; nil when none is.
 func mean(vals []*float64) *float64 {
 	var sum float64
@@ -78,7 +86,8 @@ type reading struct {
 const readingSQL = `
 	WITH latest AS (
 		SELECT DISTINCT ON (o.region_id)
-			o.region_id, o.observed_at, o.temp_c, o.humidity,
+			o.region_id, o.observed_at, o.fetched_at, o.temp_c,
+			o.humidity,
 			o.wind_ms, o.rain_mm, COALESCE(o.condition, '') AS cond,
 			COALESCE(o.village, '') AS village,
 			COALESCE(o.district, '') AS district
@@ -93,8 +102,8 @@ const readingSQL = `
 	SELECT p.id, p.code, p.name, p.level, p.lat, p.lon,
 		c.id, c.code, c.name, c.level, c.parent_id, c.lat, c.lon,
 		r.id, r.code, r.name, r.level, r.parent_id, r.lat, r.lon,
-		l.observed_at, l.temp_c, l.humidity, l.wind_ms, l.rain_mm,
-		l.cond, l.village, l.district
+		l.observed_at, l.fetched_at, l.temp_c, l.humidity,
+		l.wind_ms, l.rain_mm, l.cond, l.village, l.district
 	FROM latest l
 	JOIN regions r ON r.id = l.region_id
 	JOIN regions c ON c.id = CASE WHEN r.level = 'point'
@@ -115,7 +124,8 @@ func scanReading(rows *sql.Rows) (r reading, err error) {
 		&c.Lat, &c.Lon,
 		&x.ID, &x.Code, &x.Name, &x.Level, &x.ParentID,
 		&x.Lat, &x.Lon,
-		&r.ObservedAt, &r.TempC, &r.Humidity, &r.WindMS, &r.RainMM,
+		&r.ObservedAt, &r.FetchedAt, &r.TempC, &r.Humidity,
+		&r.WindMS, &r.RainMM,
 		&r.Condition, &r.Village, &r.District)
 	r.Source = "bmkg"
 	return r, err
@@ -169,6 +179,7 @@ func merge(rs []reading) cityAgg {
 		if x.ObservedAt.After(a.ObservedAt) {
 			a.ObservedAt = x.ObservedAt
 		}
+		a.FetchedAt = older(a.FetchedAt, x.FetchedAt)
 		a.Condition = worse(a.Condition, x.Condition)
 	}
 	a.TempC, a.Humidity = mean(t), mean(h)

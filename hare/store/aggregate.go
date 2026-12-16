@@ -11,6 +11,7 @@ type Aggregate struct {
 	Region     Region
 	Cities     int       // cities that contributed
 	ObservedAt time.Time // newest among those cities
+	FetchedAt  time.Time // oldest crawl among those cities
 	TempC      *float64
 	Humidity   *float64
 	WindMS     *float64
@@ -28,6 +29,7 @@ func average(prov Region, cs []cityAgg) Aggregate {
 		if c.ObservedAt.After(a.ObservedAt) {
 			a.ObservedAt = c.ObservedAt
 		}
+		a.FetchedAt = older(a.FetchedAt, c.FetchedAt)
 	}
 	a.TempC, a.Humidity = mean(t), mean(h)
 	a.WindMS, a.RainMM = mean(w), mean(r)

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { dayLabel, fmt, wib, wibHour } from '../src/format';
+import {
+	dayLabel, fmt, isOld, oldest, wib, wibHour,
+} from '../src/format';
 
 describe('fmt', () => {
 	it('shows one decimal and the unit', () => {
@@ -38,5 +40,32 @@ describe('wibHour', () => {
 	it('counts hours in Jakarta time', () => {
 		expect(wibHour('2026-12-15T17:00:00Z')).toBe(0);
 		expect(wibHour('2026-12-15T09:00:00Z')).toBe(16);
+	});
+});
+
+describe('isOld', () => {
+	const now = Date.parse('2026-12-16T12:00:00Z');
+
+	it('is old after twelve hours', () => {
+		expect(isOld('2026-12-15T23:00:00Z', now)).toBe(true);
+		expect(isOld('2026-12-16T03:00:00Z', now)).toBe(false);
+	});
+
+	it('is not old when the time is unknown', () => {
+		expect(isOld(undefined, now)).toBe(false);
+		expect(isOld('nope', now)).toBe(false);
+	});
+});
+
+describe('oldest', () => {
+	it('picks the earliest valid time', () => {
+		expect(oldest([
+			'2026-12-16T03:00:00Z', undefined,
+			'2026-12-14T03:00:00Z', 'nope',
+		])).toBe('2026-12-14T03:00:00Z');
+	});
+
+	it('is undefined without any', () => {
+		expect(oldest([])).toBeUndefined();
 	});
 });
