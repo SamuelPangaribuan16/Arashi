@@ -11,6 +11,17 @@ export const tempOf = (m: Month) => m.temp_c;
 export const rainOf = (m: Month) =>
 	m.rain_days >= FULL_DAYS ? m.rain_mm : null;
 
+/** BMKG's classes for the rain of a whole month. */
+export function rainClass(mm: number): string {
+	if (mm <= 100) {
+		return 'rendah';
+	}
+	if (mm <= 300) {
+		return 'menengah';
+	}
+	return mm <= 500 ? 'tinggi' : 'sangat tinggi';
+}
+
 /** One year, January to December; null where there is no month. */
 export interface Year {
 	year: string;

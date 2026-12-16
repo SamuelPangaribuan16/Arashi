@@ -342,9 +342,9 @@ describe('App', () => {
 		expect(await screen.findByRole('img', {
 			name: 'Grafik total hujan per bulan',
 		})).toBeTruthy();
-		expect(screen.getByText('310.0 mm')).toBeTruthy();
+		expect(screen.getByText('310.0 mm · tinggi')).toBeTruthy();
 		// a month with only a few days of rain has no total
-		expect(screen.queryByText('12.0 mm')).toBeNull();
+		expect(screen.queryByText(/12\.0 mm/)).toBeNull();
 	});
 
 	it('still shows the city when it has no forecast', async () => {

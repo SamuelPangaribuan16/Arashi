@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchHistory } from './api';
 import type { Month } from './api';
-import { byYear, rainOf, tempOf } from './cycle';
+import { byYear, rainClass, rainOf, tempOf } from './cycle';
 import type { Year } from './cycle';
 import { fmt, monthLabel } from './format';
 import HistoryChart from './HistoryChart';
@@ -18,6 +18,13 @@ function Legend({ years }: { years: Year[] }) {
 			))}
 		</ul>
 	);
+}
+
+/** "158.0 mm · menengah" */
+function rainText(mm: number | null): string {
+	return mm === null
+		? fmt(mm, 'mm')
+		: `${fmt(mm, 'mm')} · ${rainClass(mm)}`;
 }
 
 function Table({ months }: { months: Month[] }) {
@@ -39,7 +46,7 @@ function Table({ months }: { months: Month[] }) {
 						<tr key={m.month}>
 							<td>{monthLabel(m.month)}</td>
 							<td>{fmt(m.temp_c, '°C')}</td>
-							<td>{fmt(rainOf(m), 'mm')}</td>
+							<td>{rainText(rainOf(m))}</td>
 						</tr>
 					))}
 				</tbody>
@@ -77,7 +84,11 @@ export default function HistoryPanel({ city }: { city: string }) {
 				label="Grafik suhu rata-rata per bulan" />
 			<h3 className="mt-3 text-sm font-bold">Total hujan</h3>
 			<HistoryChart years={years} unit="mm" pick={rainOf} bars
-				label="Grafik total hujan per bulan" />
+				label="Grafik total hujan per bulan" note={rainClass} />
+			<p className="text-xs text-slate-600">
+				Kategori per bulan (BMKG): rendah 0–100 mm, menengah
+				100–300, tinggi 300–500, sangat tinggi di atas 500.
+			</p>
 			<p className="text-xs text-slate-500">
 				{q.data.attribution}. Perkiraan dari model, bukan alat
 				ukur di lokasi.

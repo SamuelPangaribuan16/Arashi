@@ -20,6 +20,8 @@ interface Props {
 	pick: Pick;
 	/** Bars from zero for totals; lines for averages. */
 	bars?: boolean;
+	/** Words to put after a value on hover. */
+	note?: (_v: number) => string;
 }
 
 type YOf = (_v: number) => number;
@@ -85,16 +87,21 @@ function Bars({ years, pick, y }: Props & { y: YOf }) {
 }
 
 /** Hovering a month lists its value in every year. */
-function Hover({ years, pick, unit }: Props) {
+function Hover({ years, pick, unit, note }: Props) {
+	const text = (v: number | null) => {
+		if (v === null) {
+			return '–';
+		}
+		const tail = note ? ` (${note(v)})` : '';
+		return `${v.toFixed(1)} ${unit}${tail}`;
+	};
 	return NAMES.map((name, i) => (
 		<rect key={name} x={x(i) - STEP / 2} y={TOP} width={STEP}
 			height={H} fill="transparent">
 			<title>
-				{[name, ...years.map((year) => {
-					const v = valueAt(year, i, pick);
-					return `${year.year}: ${v === null ? '–'
-						: `${v.toFixed(1)} ${unit}`}`;
-				})].join('\n')}
+				{[name, ...years.map((year) =>
+					`${year.year}: ${text(valueAt(year, i, pick))}`,
+				)].join('\n')}
 			</title>
 		</rect>
 	));
