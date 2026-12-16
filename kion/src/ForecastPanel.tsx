@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dayRainClass } from './category';
 import type { Day, Forecast, PointItem } from './api';
 import ForecastChart from './ForecastChart';
 import { dayLabel, fmt } from './format';
@@ -7,6 +8,7 @@ function DayCard({ day }: { day: Day }) {
 	const range = day.temp_min === null || day.temp_max === null
 		? '–'
 		: `${Math.round(day.temp_min)}–${Math.round(day.temp_max)}°C`;
+	const rain = dayRainClass(day.rain_mm);
 	return (
 		<li className="flex-1 rounded-xl bg-slate-50 p-2.5 text-center
 			text-xs">
@@ -17,6 +19,7 @@ function DayCard({ day }: { day: Day }) {
 			</span>
 			<span className="block text-slate-500">
 				hujan {fmt(day.rain_mm, 'mm')}
+				{rain && ` · ${rain}`}
 			</span>
 		</li>
 	);

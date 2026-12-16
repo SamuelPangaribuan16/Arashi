@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isStrongWind } from './category';
 import type { CityDetail, Forecast, PointItem } from './api';
 import ForecastPanel from './ForecastPanel';
 import HistoryPanel from './HistoryPanel';
@@ -13,6 +14,16 @@ function Mini({ label, value }: Record<string, string>) {
 			<dt className="text-slate-500">{label}</dt>
 			<dd className="font-medium">{value}</dd>
 		</div>
+	);
+}
+
+function StrongWind({ ms }: { ms: number | null }) {
+	return isStrongWind(ms) && (
+		<p role="status" className="mt-1 inline-block rounded-full
+			bg-amber-300 px-2 py-0.5 text-xs font-semibold
+			text-slate-900">
+			Angin kencang
+		</p>
 	);
 }
 
@@ -36,6 +47,7 @@ function Point({ p, hit }: { p: PointItem; hit: boolean }) {
 				<Mini label="Angin" value={fmt(p.wind_ms, 'm/s')} />
 				<Mini label="Hujan" value={fmt(p.rain_mm, 'mm')} />
 			</dl>
+			<StrongWind ms={p.wind_ms} />
 			<p className="text-xs text-slate-500">
 				Prakiraan untuk {wib(p.observed_at)}
 			</p>
@@ -145,6 +157,7 @@ export default function CityPanel(
 						<p className="text-sm font-medium">
 							{c.condition || '–'}
 						</p>
+						<StrongWind ms={c.wind_ms} />
 						<p className="text-xs text-slate-500">
 							{n > 0
 								? `rata-rata dari ${n} titik; kondisi `
