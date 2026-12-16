@@ -3,6 +3,7 @@
 #
 #   ./run.sh hare   backend (port 8080); menyalakan database dulu
 #   ./run.sh kion   frontend (port 5173)
+#   ./run.sh riwayat  ambil riwayat NASA 3 tahun, sekali saja
 #   ./run.sh db     hanya menyalakan database
 #
 # Buka dua terminal: satu untuk hare, satu untuk kion.
@@ -27,6 +28,13 @@ hare() {
 	exec go run ./cmd/hare -listen 127.0.0.1:8080 -every 6h
 }
 
+riwayat() {
+	db
+	cd "$root/hare"
+	export ARASHI_DSN="${ARASHI_DSN:-$dsn_default}"
+	exec go run ./cmd/hare -nasa-history 3
+}
+
 kion() {
 	cd "$root/kion"
 	exec docker run --rm -it --user="$(id -u)" -e HOME=/tmp \
@@ -40,8 +48,9 @@ case "${1:-}" in
 	hare) hare ;;
 	kion) kion ;;
 	db) db ;;
+	riwayat) riwayat ;;
 	*)
-		echo "pakai: $0 {hare|kion|db}" >&2
+		echo "pakai: $0 {hare|kion|db|riwayat}" >&2
 		exit 2
 		;;
 esac

@@ -276,3 +276,18 @@ export function deleteUser(id: number): Promise<void> {
 export function fetchGeo(path: string): Promise<FeatureCollection> {
 	return getJSON(`${import.meta.env.BASE_URL}geo/${path}`);
 }
+
+/** One month of past weather from NASA POWER. */
+export interface Month extends Weather {
+	month: string;
+	days: number;
+	/** How many days are behind rain_mm, the month's total. */
+	rain_days: number;
+}
+
+export function fetchHistory(
+	code: string,
+): Promise<{ attribution: string; data: Month[] }> {
+	const c = encodeURIComponent(code);
+	return getJSON(`${API_URL}/api/v1/cities/${c}/history`);
+}

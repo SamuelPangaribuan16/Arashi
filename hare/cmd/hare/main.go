@@ -36,6 +36,8 @@ func main() {
 	nasaDays := flag.Int("nasa-days", 14,
 		"Days of NASA POWER data to fetch, once a day at most. "+
 			"Zero disables.")
+	history := flag.Int("nasa-history", 0,
+		"Fetch this many years of NASA POWER history, then exit.")
 	origin := flag.String("origin", "http://localhost:5173",
 		"Frontend origin allowed by CORS.")
 	secure := flag.Bool("secure-cookie", false,
@@ -60,6 +62,14 @@ func main() {
 			os.Exit(1)
 		}
 		slog.Info("admin set", "username", *admin)
+		return
+	}
+
+	if *history > 0 {
+		if err := backfill(ctx, *dsn, *history); err != nil {
+			slog.Error("nasa history failed", "err", err)
+			os.Exit(1)
+		}
 		return
 	}
 
@@ -99,6 +109,28 @@ func makeAdmin(ctx context.Context, dsn, username string) error {
 	defer st.Close()
 	name := strings.ToLower(strings.TrimSpace(username))
 	return st.SetRole(ctx, name, store.RoleAdmin)
+}
+
+// backfill stores the NASA days of the last years, from the first of
+// the month, for every city that already has coordinates.
+func backfill(ctx context.Context, dsn string, years int) error {
+	st, err := openStore(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	now := time.Now().UTC()
+	first := time.Date(now.Year()-years, now.Month(), 1,
+		0, 0, 0, 0, time.UTC)
+	n := &crawler.NASA{
+		Source: source.NewNASAClient(),
+		Store:  st,
+		Days:   int(now.Sub(first).Hours() / 24),
+	}
+	slog.Info("nasa history start", "from", first.Format("2006-01-02"))
+	err = n.Run(ctx)
+	slog.Info("nasa history done")
+	return err
 }
 
 // run opens the store, then either serves the API or crawls once.

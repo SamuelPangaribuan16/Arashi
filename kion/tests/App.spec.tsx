@@ -139,6 +139,16 @@ const PLACES = {
 	],
 };
 
+const HISTORY = {
+	attribution: 'Data riwayat: NASA POWER',
+	data: [
+		{ month: '2025-01', days: 31, rain_days: 31, temp_c: 26.1,
+			humidity: 80, wind_ms: 2, rain_mm: 310 },
+		{ month: '2025-02', days: 28, rain_days: 3, temp_c: 27.2,
+			humidity: 78, wind_ms: 2, rain_mm: 12 },
+	],
+};
+
 const GEO = { type: 'FeatureCollection', features: [] };
 
 // Whether the fake server thinks we have a session.
@@ -190,6 +200,9 @@ function fakeFetch(url: string, init?: Init) {
 	}
 	if (url.includes('/api/v1/nearest')) {
 		return reply(NEAREST);
+	}
+	if (url.endsWith('/history')) {
+		return reply(HISTORY);
 	}
 	if (url.includes('/api/v1/cities/31.73/forecast')) {
 		return reply(FORECAST);
@@ -319,6 +332,19 @@ describe('App', () => {
 			within(tabs).getByRole('button', { name: 'Kebon Jeruk' }));
 		expect(screen.getByRole('img', { name: /Grafik/ }))
 			.toBeInTheDocument();
+	});
+
+	it('shows the yearly cycle on its own tab', async () => {
+		renderAt('/provinsi/31/kabupaten/31.73');
+		await userEvent.click(await screen.findByRole('tab', {
+			name: 'Riwayat 3 tahun',
+		}));
+		expect(await screen.findByRole('img', {
+			name: 'Grafik total hujan per bulan',
+		})).toBeTruthy();
+		expect(screen.getByText('310.0 mm')).toBeTruthy();
+		// a month with only a few days of rain has no total
+		expect(screen.queryByText('12.0 mm')).toBeNull();
 	});
 
 	it('still shows the city when it has no forecast', async () => {

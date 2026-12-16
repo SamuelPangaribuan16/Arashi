@@ -56,3 +56,14 @@ export function oldest(
 
 /** How often pages ask the API for newer data. */
 export const REFRESH_MS = 60 * 1000;
+
+/** "Jan 2025" for a month such as "2025-01". */
+export function monthLabel(month: string): string {
+	const d = new Date(`${month}-15T12:00:00Z`);
+	if (Number.isNaN(d.getTime())) {
+		return month;
+	}
+	return new Intl.DateTimeFormat('id-ID', {
+		month: 'short', year: 'numeric', timeZone: 'UTC',
+	}).format(d);
+}

@@ -21,7 +21,9 @@ type DailyFetcher interface {
 
 // DailyStore lists regions and stores observations.
 type DailyStore interface {
-	Saver
+	SaveObservations(
+		ctx context.Context, obs []store.Observation,
+	) error
 	ListRegions(
 		ctx context.Context, level string,
 	) ([]store.Region, error)
@@ -52,7 +54,8 @@ func (n *NASA) Run(ctx context.Context) error {
 
 	var errs []error
 	skipped := 0
-	for _, city := range cities {
+	for i, city := range cities {
+		progress(i, len(cities))
 		if city.Lat == nil || city.Lon == nil {
 			skipped++
 			continue
@@ -74,6 +77,14 @@ func (n *NASA) Run(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// progress logs every so often; a long history crawl is silent
+// otherwise.
+func progress(done, total int) {
+	if done > 0 && done%50 == 0 {
+		slog.Info("nasa progress", "done", done, "of", total)
+	}
+}
+
 func (n *NASA) one(
 	ctx context.Context, city store.Region, start, end time.Time,
 ) error {
@@ -82,18 +93,17 @@ func (n *NASA) one(
 	if err != nil {
 		return err
 	}
+	obs := make([]store.Observation, 0, len(days))
 	for _, d := range days {
-		err := n.Store.SaveObservation(ctx, store.Observation{
+		obs = append(obs, store.Observation{
 			RegionID:   city.ID,
 			Source:     "nasa",
 			ObservedAt: d.Date,
 			TempC:      d.TempC,
 			Humidity:   d.Humidity,
 			WindMS:     d.WindMS,
+			RainMM:     d.RainMM,
 		})
-		if err != nil {
-			return err
-		}
 	}
-	return nil
+	return n.Store.SaveObservations(ctx, obs)
 }

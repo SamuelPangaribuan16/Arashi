@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { CityDetail, Forecast, PointItem } from './api';
 import ForecastPanel from './ForecastPanel';
+import HistoryPanel from './HistoryPanel';
 import { fmt, wib } from './format';
 import { tempColor } from './geo';
 import { FAR_KM } from './place';
@@ -67,10 +69,63 @@ interface Props {
 	found?: Found;
 }
 
-/** The city's average, then each of its forecast points. */
+const TABS = { forecast: 'Prakiraan', history: 'Riwayat 3 tahun' };
+
+type Tab = keyof typeof TABS;
+
+function TabBar({ tab, onPick }: {
+	tab: Tab;
+	onPick: (_t: Tab) => void;
+}) {
+	return (
+		<div role="tablist" className="flex gap-4 border-b
+			border-slate-100 px-4 sm:px-5">
+			{(Object.keys(TABS) as Tab[]).map((t) => (
+				<button
+					key={t}
+					role="tab"
+					aria-selected={t === tab}
+					className={'border-b-2 py-2 text-sm font-semibold '
+						+ (t === tab
+							? 'border-cyan-700 text-cyan-700'
+							: 'border-transparent text-slate-500')}
+					onClick={() => onPick(t)}
+				>
+					{TABS[t]}
+				</button>
+			))}
+		</div>
+	);
+}
+
+/** The coming days, then each of the forecast points. */
+function Coming({ detail, forecast, found }: Props) {
+	return (
+		<>
+			{forecast && forecast.slots.length > 0 && (
+				<ForecastPanel
+					forecast={forecast}
+					points={detail.points}
+				/>
+			)}
+			<ul className="grid gap-2 p-4 @xl:grid-cols-3 sm:p-5">
+				{detail.points.map((p) => (
+					<Point
+						key={p.code}
+						p={p}
+						hit={p.code === found?.code}
+					/>
+				))}
+			</ul>
+		</>
+	);
+}
+
+/** The city's average, then its forecast or its history. */
 export default function CityPanel(
 	{ detail, forecast, found }: Props,
 ) {
+	const [tab, setTab] = useState<Tab>('forecast');
 	const c = detail.city;
 	const n = detail.points.length;
 	return (
@@ -108,21 +163,11 @@ export default function CityPanel(
 					</div>
 				</div>
 			</div>
-			{forecast && forecast.slots.length > 0 && (
-				<ForecastPanel
-					forecast={forecast}
-					points={detail.points}
-				/>
-			)}
-			<ul className="grid gap-2 p-4 @xl:grid-cols-3 sm:p-5">
-				{detail.points.map((p) => (
-					<Point
-						key={p.code}
-						p={p}
-						hit={p.code === found?.code}
-					/>
-				))}
-			</ul>
+			<TabBar tab={tab} onPick={setTab} />
+			{tab === 'forecast' ? (
+				<Coming detail={detail} forecast={forecast}
+					found={found} />
+			) : <HistoryPanel city={c.code} />}
 		</>
 	);
 }

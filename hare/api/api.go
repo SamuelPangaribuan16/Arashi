@@ -35,6 +35,9 @@ type Reader interface {
 	NearestPoint(
 		ctx context.Context, lat, lon float64, w store.Window,
 	) (store.Nearest, error)
+	History(
+		ctx context.Context, city string, since time.Time,
+	) ([]store.Month, error)
 }
 
 // Server serves the REST API.
@@ -154,6 +157,8 @@ func (s *Server) Handler() http.Handler {
 		s.protect(s.points))
 	mux.HandleFunc("GET /api/v1/cities/{code}/forecast",
 		s.protect(s.forecast))
+	mux.HandleFunc("GET /api/v1/cities/{code}/history",
+		s.protect(s.history))
 	mux.HandleFunc("GET /api/v1/search", s.protect(s.search))
 	mux.HandleFunc("GET /api/v1/nearest", s.protect(s.nearest))
 	return s.cors(mux)

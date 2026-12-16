@@ -71,7 +71,7 @@ BMKG API ----> hare (crawler) ----> PostgreSQL ----> hare (API) ----> kion (peta
                     |                   ^
           koordinat tiap kota           |
                     v                   |
-NASA POWER ---> hare (crawler) ---------+      (NASA belum tampil di peta)
+NASA POWER ---> hare (crawler) ---------+      (NASA: riwayat per bulan)
 ```
 
 | No | Dari | Ke | Isi | Kode |
@@ -80,7 +80,7 @@ NASA POWER ---> hare (crawler) ---------+      (NASA belum tampil di peta)
 | 2 | BMKG | tabel `observations` (sumber `bmkg`) | suhu, kelembapan, angin, hujan, kondisi | `hare/source/bmkg_client.go` |
 | 3 | respons BMKG | `regions.lat`, `regions.lon` | koordinat desa wakil | `hare/crawler/crawler.go` |
 | 4 | NASA POWER | tabel `observations` (sumber `nasa`) | suhu, kelembapan, angin per hari | `hare/source/nasa.go`, `hare/crawler/nasa.go` |
-| 5 | tabel `observations` | REST API | hanya data `bmkg`, setelah login | `hare/api/api.go` |
+| 5 | tabel `observations` | REST API | `bmkg` untuk peta dan prakiraan, `nasa` untuk riwayat, setelah login | `hare/api/api.go` |
 | 6 | REST API | peta di browser | angka per provinsi dan kota | `kion/src/api.ts` |
 
 Jalur di kolom Kode bisa dibuka dari akar repo. API hanya membaca
@@ -147,7 +147,7 @@ Ini **prakiraan**, bukan hasil pengukuran alat di lapangan.
   `https://power.larc.nasa.gov/api/temporal/daily/point` (tanpa akun
   atau API key, JSON).
 - Parameter: `T2M` (suhu, °C), `RH2M` (kelembapan, %), `WS10M` (angin
-  10 meter, m/s), dengan `community=RE` dan `time-standard=UTC`.
+  10 meter, m/s), `PRECTOTCORR` (hujan, mm per hari), dengan `community=RE` dan `time-standard=UTC`.
 - Diminta per **koordinat** desa wakil, jadi NASA baru bisa diambil
   setelah BMKG mengisi koordinat.
 - Berasal dari model (GEOS-IT), bukan alat ukur di desa itu. Satu
@@ -159,7 +159,11 @@ Ini **prakiraan**, bukan hasil pengukuran alat di lapangan.
 | Jenis | prakiraan | perkiraan hari yang sudah lewat |
 | Lokasi | desa/kelurahan | kotak grid |
 | Selang | per 3 jam | per hari |
-| Hujan dan kondisi | diambil | tidak diambil |
+| Hujan | diambil | diambil |
+| Kondisi | diambil | tidak ada |
+
+Riwayat 3 tahun diambil sekali dengan `./run.sh riwayat`, lalu tersedia
+per bulan lewat API `/api/v1/cities/{code}/history`. Crawl harian menjaganya tetap baru.
 
 Untuk membandingkan, rata-ratakan data BMKG per hari UTC lalu
 sandingkan dengan NASA pada tanggal yang sama. Sebut hasilnya
@@ -259,8 +263,8 @@ dihitung per alamat proxy.
   dihitung setelah kota punya titik.
 - Total hujan hari pertama hanya sebagian hari.
 - Belum ada penanda "terakhir diambil" di tampilan.
-- Data NASA sudah tersimpan tetapi belum tampil di peta; tampilan
-  perbandingan belum dibuat.
+- Riwayat NASA tampil per kabupaten/kota; perbandingan dengan BMKG
+  belum ada.
 - BMKG tersimpan sejak 10 Desember 2026 dan hanya bertambah selama
   `hare` jalan, jadi rata-rata harian BMKG bisa tidak lengkap.
 - OpenWeather belum dipakai.

@@ -26,6 +26,7 @@ type NASADay struct {
 	TempC    *float64 // T2M
 	Humidity *float64 // RH2M, percent
 	WindMS   *float64 // WS10M
+	RainMM   *float64 // PRECTOTCORR, mm in the day
 }
 
 type nasaResponse struct {
@@ -67,8 +68,10 @@ func ParseNASA(r io.Reader) ([]NASADay, error) {
 			TempC:    resp.value("T2M", day),
 			Humidity: resp.value("RH2M", day),
 			WindMS:   resp.value("WS10M", day),
+			RainMM:   resp.value("PRECTOTCORR", day),
 		}
-		if d.TempC == nil && d.Humidity == nil && d.WindMS == nil {
+		if d.TempC == nil && d.Humidity == nil && d.WindMS == nil &&
+			d.RainMM == nil {
 			continue
 		}
 		t, err := time.Parse(nasaDate, day)
@@ -114,7 +117,7 @@ func (c *NASAClient) Daily(
 		return strconv.FormatFloat(f, 'f', 4, 64)
 	}
 	q := url.Values{
-		"parameters":    {"T2M,RH2M,WS10M"},
+		"parameters":    {"T2M,RH2M,WS10M,PRECTOTCORR"},
 		"community":     {"RE"},
 		"latitude":      {num(lat)},
 		"longitude":     {num(lon)},

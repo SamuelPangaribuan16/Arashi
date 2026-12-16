@@ -25,7 +25,14 @@ type fakeReader struct {
 	points []store.Latest
 	slots  []store.Slot
 	near   store.Nearest
+	months []store.Month
 	err    error
+}
+
+func (f fakeReader) History(
+	_ context.Context, _ string, _ time.Time,
+) ([]store.Month, error) {
+	return f.months, f.err
 }
 
 func (f fakeReader) CityDetail(

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-	dayLabel, fmt, isOld, oldest, wib, wibHour,
+	dayLabel, fmt, isOld, oldest, wib, wibHour, monthLabel,
 } from '../src/format';
 
 describe('fmt', () => {
@@ -67,5 +67,12 @@ describe('oldest', () => {
 
 	it('is undefined without any', () => {
 		expect(oldest([])).toBeUndefined();
+	});
+});
+
+describe('monthLabel', () => {
+	it('names the month, or returns what it cannot read', () => {
+		expect(monthLabel('2025-01')).toMatch(/Jan.*2025/);
+		expect(monthLabel('lama')).toBe('lama');
 	});
 });

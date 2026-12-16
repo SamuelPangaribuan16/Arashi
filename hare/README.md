@@ -86,7 +86,9 @@ akun atau key. Koordinat tiap kota diambil dari respons BMKG (lokasi
 desa wakil), jadi NASA baru terisi setelah crawl BMKG. NASA diambil
 paling sering sekali sehari, `-nasa-days` hari ke belakang (bawaan 14,
 0 untuk mematikan). Nilainya harian menurut UTC, disimpan dengan sumber
-`nasa`, dan belum ditampilkan di web. Data terbaru terlambat sekitar
+`nasa`, dan tersedia per bulan lewat `/api/v1/cities/{code}/history` (tampil di tab Riwayat
+di halaman kabupaten).
+Riwayat lama diambil sekali: `./run.sh riwayat` (`-nasa-history 3`). Data terbaru terlambat sekitar
 2 hari.
 
 ## Admin
