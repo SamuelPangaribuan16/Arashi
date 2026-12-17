@@ -57,7 +57,7 @@ pengukuran. BMKG wajib dicantumkan sebagai sumber; itu ada di footer.
 - [x] Login, daftar, ganti password, halaman admin
 - [x] Halaman kabupaten: peta satelit, 3 titik, prakiraan 3 hari
 - [x] Latar peta (Peta OpenStreetMap, Satelit Esri) dan pencarian tempat
-- [ ] Tampilan perbandingan BMKG dan NASA
+- [x] Tab Riwayat: suhu dan hujan per bulan dari NASA POWER
 - [ ] Tampilan mobile
 
 ## Login

@@ -31,7 +31,7 @@ cuaca dari BMKG dan NASA POWER disimpan di PostgreSQL.
 - [x] `source` dan `crawler`: BMKG dan NASA POWER
 - [x] `api`: REST di port 8080, login, admin
 - [x] `cmd/hare`
-- [ ] API perbandingan BMKG dan NASA
+- [x] Riwayat cuaca per bulan dari NASA POWER
 - [ ] OpenWeather
 
 ## Menjalankan di lokal
@@ -81,9 +81,10 @@ frontend lewat `http://localhost:5173` dan API di `localhost:8080`
 
 ## NASA POWER
 
-Sumber kedua untuk perbandingan suhu, kelembapan, dan angin. Tanpa
-akun atau key. Koordinat tiap kota diambil dari respons BMKG (lokasi
-desa wakil), jadi NASA baru terisi setelah crawl BMKG. NASA diambil
+Sumber riwayat cuaca: suhu, kelembapan, angin, dan hujan. Tanpa akun
+atau key. NASA diminta per koordinat kabupaten/kota. Crawl tiga titik
+hanya mengisi koordinat titik, jadi di database baru koordinat itu
+kosong dan NASA dilewati. NASA diambil
 paling sering sekali sehari, `-nasa-days` hari ke belakang (bawaan 14,
 0 untuk mematikan). Nilainya harian menurut UTC, disimpan dengan sumber
 `nasa`, dan tersedia per bulan lewat `/api/v1/cities/{code}/history` (tampil di tab Riwayat
