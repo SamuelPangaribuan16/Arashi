@@ -15,7 +15,8 @@ export function dayRainClass(mm: number | null): string {
 	return mm <= 150 ? 'sangat lebat' : 'ekstrem';
 }
 
-/** 25 knots, from which BMKG counts wind as extreme weather. */
+/** 25 knots: BMKG's figure in KEP.009/2010, since revoked by
+ * Perban 9/2022, which gives no number. */
 const STRONG_WIND_MS = 12.9;
 
 export function isStrongWind(ms: number | null): boolean {
