@@ -149,7 +149,8 @@ Ini **prakiraan**, bukan hasil pengukuran alat di lapangan.
 - Parameter: `T2M` (suhu, °C), `RH2M` (kelembapan, %), `WS10M` (angin
   10 meter, m/s), `PRECTOTCORR` (hujan, mm per hari), dengan `community=RE` dan `time-standard=UTC`.
 - Diminta per **koordinat** yang tersimpan di kabupaten/kota (satu
-  titik per kabupaten/kota), bukan per tiga titik prakiraan.
+  titik per kabupaten/kota, dari desa wakil di ibu kota), bukan per
+  tiga titik prakiraan.
 - Berasal dari model (GEOS-IT), bukan alat ukur di desa itu. Satu
   kotak grid sekitar 50 km.
 - Nilai harian, terlambat sekitar 2 hari.
@@ -265,8 +266,8 @@ dihitung per alamat proxy.
   dihitung setelah kota punya titik.
 - Total hujan hari pertama hanya sebagian hari.
 - Belum ada penanda "terakhir diambil" di tampilan.
-- Koordinat kabupaten/kota untuk NASA tidak diisi oleh crawl tiga
-  titik. Di database yang baru, riwayat NASA akan kosong.
+- Riwayat NASA diambil untuk satu titik per kabupaten/kota, yaitu
+  desa wakil di ibu kota.
 - BMKG tersimpan sejak 10 Desember 2026 dan hanya bertambah selama
   `hare` jalan, jadi rata-rata harian BMKG bisa tidak lengkap.
 - OpenWeather belum dipakai.

@@ -55,6 +55,9 @@ type City struct {
 	RegionID int
 	Code     string
 	ADM4     string
+	// CityID is set on the point in the representative village of a
+	// city: the city takes its coordinates from it.
+	CityID int
 }
 
 // Seed upserts provinces first, then cities under them, then the
@@ -81,11 +84,16 @@ func Seed(
 		if r.Level != store.LevelCity {
 			continue
 		}
-		if ps := points[r.Code]; len(ps) > 0 {
-			out = append(out, ps...)
-		} else {
-			out = append(out, City{
-				cities[r.Code][0].RegionID, r.Code, r.ADM4})
+		id := cities[r.Code][0].RegionID
+		ps := points[r.Code]
+		if len(ps) == 0 {
+			ps = []City{{RegionID: id, Code: r.Code, ADM4: r.ADM4}}
+		}
+		for _, p := range ps {
+			if p.RegionID != id && p.ADM4 == r.ADM4 {
+				p.CityID = id
+			}
+			out = append(out, p)
 		}
 	}
 	return out, nil
@@ -122,7 +130,8 @@ func seedLevel(
 		if level == store.LevelPoint {
 			key = r.Parent
 		}
-		out[key] = append(out[key], City{id, r.Code, r.ADM4})
+		out[key] = append(out[key], City{
+			RegionID: id, Code: r.Code, ADM4: r.ADM4})
 	}
 	return out, nil
 }
@@ -232,14 +241,32 @@ func (c *Crawler) one(ctx context.Context, city City) error {
 	if len(obs) == 0 {
 		return errors.New("no usable forecast slot")
 	}
-	// BMKG tells where the village is; NASA is asked for that point.
-	if l := resp.Location; l.Lat != 0 || l.Lon != 0 {
-		err := c.Store.SetLocation(ctx, city.RegionID, l.Lat, l.Lon)
+	if err := c.locate(ctx, city, resp); err != nil {
+		return err
+	}
+	return c.Store.SaveObservations(ctx, obs)
+}
+
+// locate stores where the village is, as BMKG tells it, on the
+// crawled region and on the city it stands for. NASA is asked for
+// the coordinates of the city.
+func (c *Crawler) locate(
+	ctx context.Context, city City, resp *source.BMKGResponse,
+) error {
+	l := resp.Location
+	if l.Lat == 0 && l.Lon == 0 {
+		return nil
+	}
+	for _, id := range []int{city.RegionID, city.CityID} {
+		if id == 0 {
+			continue
+		}
+		err := c.Store.SetLocation(ctx, id, l.Lat, l.Lon)
 		if err != nil {
 			return err
 		}
 	}
-	return c.Store.SaveObservations(ctx, obs)
+	return nil
 }
 
 // observations turns every forecast slot of a response into an

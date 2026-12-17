@@ -197,6 +197,53 @@ func TestRunRetry(t *testing.T) {
 	assert.Equal(t, 1, src.calls["b"])
 }
 
+// TestCityLocation tests that a city takes the coordinates of the
+// point in its representative village, and of no other point.
+func TestCityLocation(t *testing.T) {
+	rows, err := LoadSeed(strings.NewReader(seedCSV +
+		"31.71.01.1001,A,point,31.71,31.71.01.1001\n" +
+		"31.71.02.1001,B,point,31.71,31.71.02.1001\n"))
+	require.NoError(t, err)
+
+	cities, err := Seed(context.Background(), &fakeRegions{}, rows)
+	require.NoError(t, err)
+	require.Len(t, cities, 3) // two points, one city without any
+	assert.Equal(t, 2, cities[0].CityID)
+	assert.Zero(t, cities[1].CityID)
+	assert.Zero(t, cities[2].CityID)
+
+	saver := &fakeSaver{}
+	c := &Crawler{
+		Source: fakeSource{
+			"31.71.01.1001": respJSON, "31.71.02.1001": respJSON,
+		},
+		Store:  saver,
+		Cities: cities[:2],
+	}
+	require.NoError(t, c.Run(context.Background()))
+	want := [2]float64{-6.17, 106.81}
+	assert.Equal(t, map[int][2]float64{
+		2: want, cities[0].RegionID: want, cities[1].RegionID: want,
+	}, saver.loc)
+}
+
+// assertVillages checks that the representative village of a city is
+// one of its points, so that the city gets coordinates.
+func assertVillages(t *testing.T, rows []SeedRow) {
+	villages := make(map[string]bool)
+	for _, r := range rows {
+		if r.Level == store.LevelPoint {
+			villages[r.Parent+" "+r.ADM4] = true
+		}
+	}
+	for _, r := range rows {
+		if r.Level == store.LevelCity {
+			assert.True(t, villages[r.Code+" "+r.ADM4],
+				"representative point of %s", r.Code)
+		}
+	}
+}
+
 // TestRealSeed tests the committed seed file for consistency.
 func TestRealSeed(t *testing.T) {
 	f, err := os.Open("../source/seed_regions.csv")
@@ -225,6 +272,8 @@ func TestRealSeed(t *testing.T) {
 			assert.True(t, provs[r.Parent], "parent of %s", r.Code)
 		}
 	}
+
+	assertVillages(t, rows)
 
 	// every city has exactly three points, each in its own city
 	points := make(map[string]int)

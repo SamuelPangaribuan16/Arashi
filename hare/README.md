@@ -82,9 +82,9 @@ frontend lewat `http://localhost:5173` dan API di `localhost:8080`
 ## NASA POWER
 
 Sumber riwayat cuaca: suhu, kelembapan, angin, dan hujan. Tanpa akun
-atau key. NASA diminta per koordinat kabupaten/kota. Crawl tiga titik
-hanya mengisi koordinat titik, jadi di database baru koordinat itu
-kosong dan NASA dilewati. NASA diambil
+atau key. NASA diminta per koordinat kabupaten/kota. Koordinat itu
+diambil dari respons BMKG untuk desa wakil di ibu kota, jadi NASA baru
+terisi setelah crawl BMKG. NASA diambil
 paling sering sekali sehari, `-nasa-days` hari ke belakang (bawaan 14,
 0 untuk mematikan). Nilainya harian menurut UTC, disimpan dengan sumber
 `nasa`, dan tersedia per bulan lewat `/api/v1/cities/{code}/history` (tampil di tab Riwayat
