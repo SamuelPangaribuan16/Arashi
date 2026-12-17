@@ -149,10 +149,12 @@ type Writer interface {
 
 // Crawler crawls every city once per Run.
 type Crawler struct {
-	Source Fetcher
-	Store  Writer
-	Cities []City
-	Now    func() time.Time // defaults to time.Now
+	Source  Fetcher
+	Store   Writer
+	Cities  []City
+	Retries int              // extra rounds for failed cities
+	Pause   time.Duration    // wait before each extra round
+	Now     func() time.Time // defaults to time.Now
 }
 
 func (c *Crawler) now() time.Time {
@@ -162,22 +164,63 @@ func (c *Crawler) now() time.Time {
 	return time.Now()
 }
 
-// Run crawls all cities once. A failing city is logged and skipped;
-// the returned error joins all failures.
+// Run crawls all cities once, then retries the failed ones up to
+// Retries times. A city that still fails is logged and skipped; the
+// returned error joins all remaining failures.
 func (c *Crawler) Run(ctx context.Context) error {
+	todo := c.Cities
 	var errs []error
-	for _, city := range c.Cities {
+	for try := 0; ; try++ {
+		var failed []City
+		var lost []error
+		failed, lost, errs = c.round(ctx, todo, errs)
+		if len(failed) == 0 || try >= c.Retries || !c.pause(ctx) {
+			return errors.Join(append(errs, lost...)...)
+		}
+		slog.Info("crawl retry",
+			"try", try+1, "cities", len(failed))
+		todo = failed
+	}
+}
+
+// round crawls the cities once. It returns those worth another try
+// with their errors, and adds the errors of the hopeless ones to
+// final.
+func (c *Crawler) round(
+	ctx context.Context, cities []City, final []error,
+) (failed []City, lost, errs []error) {
+	for _, city := range cities {
 		err := c.one(ctx, city)
 		if err == nil {
 			continue
 		}
 		slog.Warn("crawl failed", "city", city.Code, "err", err)
-		errs = append(errs, fmt.Errorf("%s: %w", city.Code, err))
+		wrapped := fmt.Errorf("%s: %w", city.Code, err)
+		// An unknown code stays unknown, so it is not retried.
+		if errors.Is(err, source.ErrNotFound) {
+			final = append(final, wrapped)
+		} else {
+			failed = append(failed, city)
+			lost = append(lost, wrapped)
+		}
 		if ctx.Err() != nil {
 			break
 		}
 	}
-	return errors.Join(errs...)
+	return failed, lost, final
+}
+
+// pause waits before a retry. It reports false when ctx is done.
+func (c *Crawler) pause(ctx context.Context) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	select {
+	case <-time.After(c.Pause):
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 func (c *Crawler) one(ctx context.Context, city City) error {

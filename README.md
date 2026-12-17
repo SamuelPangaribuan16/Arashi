@@ -191,6 +191,7 @@ poligon dasar dari BIG masih perlu dipastikan dengan mentor.
 |---|---|
 | Prakiraan BMKG | **2 kali sehari**; crawl lebih sering tidak menambah informasi |
 | Crawler | sekali saat start, lalu tiap interval `-every` (contoh: 6 jam) |
+| Titik yang gagal | dicoba lagi 2 kali di akhir putaran, jeda 1 menit (404 tidak diulang) |
 | Satu putaran crawl BMKG | sekitar 30 menit untuk 1.536 titik (batas BMKG 60 permintaan/menit per IP) |
 | Crawl NASA | paling sering sekali sehari, 14 hari ke belakang (`-nasa-days`) |
 | Peta di browser | mengambil ulang dari API tiap 1 menit |

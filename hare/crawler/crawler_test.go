@@ -141,6 +141,62 @@ func TestRun(t *testing.T) {
 	assert.Equal(t, [2]float64{-6.17, 106.81}, saver.loc[7])
 }
 
+// flakySource fails the first fails[adm4] requests of a village.
+type flakySource struct {
+	fails map[string]int
+	calls map[string]int
+}
+
+func (f *flakySource) Fetch(
+	ctx context.Context, adm4 string,
+) (*source.BMKGResponse, error) {
+	f.calls[adm4]++
+	if f.calls[adm4] <= f.fails[adm4] {
+		return nil, context.DeadlineExceeded
+	}
+	return fakeSource{"a": respJSON, "b": respJSON}.Fetch(ctx, adm4)
+}
+
+// TestRunRetry tests that only failed cities are asked again, at
+// most Retries times, and unknown codes never.
+func TestRunRetry(t *testing.T) {
+	src := &flakySource{
+		fails: map[string]int{"b": 1},
+		calls: map[string]int{},
+	}
+	saver := &fakeSaver{}
+	c := &Crawler{
+		Source: src,
+		Store:  saver,
+		Cities: []City{
+			{RegionID: 1, Code: "A", ADM4: "a"},
+			{RegionID: 2, Code: "B", ADM4: "b"},
+		},
+		Retries: 2,
+	}
+
+	require.NoError(t, c.Run(context.Background()))
+	assert.Equal(t, map[string]int{"a": 1, "b": 2}, src.calls)
+	assert.Len(t, saver.got, 4)
+
+	// b keeps failing; x is unknown to BMKG
+	src.fails["b"], src.calls = 10, map[string]int{}
+	c.Cities = append(c.Cities, City{RegionID: 3, Code: "X", ADM4: "x"})
+	err := c.Run(context.Background())
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.ErrorIs(t, err, source.ErrNotFound)
+	assert.Equal(t,
+		map[string]int{"a": 1, "b": 3, "x": 1}, src.calls)
+
+	// stopping hare ends the wait before a retry
+	ctx, cancel := context.WithTimeout(
+		context.Background(), 50*time.Millisecond)
+	defer cancel()
+	src.calls, c.Pause = map[string]int{}, time.Hour
+	assert.Error(t, c.Run(ctx))
+	assert.Equal(t, 1, src.calls["b"])
+}
+
 // TestRealSeed tests the committed seed file for consistency.
 func TestRealSeed(t *testing.T) {
 	f, err := os.Open("../source/seed_regions.csv")

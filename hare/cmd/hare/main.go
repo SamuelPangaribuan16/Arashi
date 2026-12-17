@@ -196,9 +196,11 @@ func crawl(
 	slog.Info("seeded", "cities", len(cities))
 
 	c := &crawler.Crawler{
-		Source: source.NewBMKGClient(),
-		Store:  st,
-		Cities: cities,
+		Source:  source.NewBMKGClient(),
+		Store:   st,
+		Cities:  cities,
+		Retries: 2,
+		Pause:   time.Minute,
 	}
 	n := &crawler.NASA{
 		Source: source.NewNASAClient(),
